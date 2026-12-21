@@ -1,0 +1,27 @@
+name: Refresh public API types
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 7 * * 1'
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run generate
+      - run: npm test
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: automation/refresh-api
+          add-paths: src/schema.ts
+          title: Refresh PrepBusiness API types
+          commit-message: Regenerate types from the public OpenAPI document
+          body: Review the generated API changes and select a release version before publishing.
