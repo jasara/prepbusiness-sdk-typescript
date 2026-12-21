@@ -3,17 +3,37 @@
   "version": "0.1.0",
   "description": "Typed API client for PrepBusiness merchants and service providers",
   "type": "module",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
-  "engines": { "node": ">=22" },
-  "publishConfig": { "access": "public" },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "generate": "node scripts/generate.mjs",
     "build": "tsc",
     "test": "npm run build && node --test tests/*.test.mjs",
     "prepack": "npm test"
   },
-  "dependencies": {"openapi-fetch": "^0.17.0"},
-  "devDependencies": {"openapi-typescript": "^7.13.0", "typescript": "~5.9.3"}
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jasara/prepbusiness-sdk-typescript.git"
+  }
 }
