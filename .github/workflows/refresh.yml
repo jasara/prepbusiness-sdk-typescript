@@ -1,8 +1,13 @@
 name: Refresh public API types
 on:
+  repository_dispatch:
+    types: [public-openapi-updated]
   workflow_dispatch:
   schedule:
     - cron: '20 7 * * 1'
+concurrency:
+  group: refresh-public-api-types
+  cancel-in-progress: false
 permissions:
   contents: write
   pull-requests: write
@@ -16,7 +21,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run generate
+      - name: Regenerate types from the public documentation
+        env:
+          OPENAPI_SHA256: ${{ github.event.client_payload.sha256 }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = repository_dispatch ]; then
+            : "${OPENAPI_SHA256:?Missing deployed OpenAPI checksum}"
+          fi
+          npm run generate
       - run: npm test
       - uses: peter-evans/create-pull-request@v7
         with:
