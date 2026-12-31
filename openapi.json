@@ -34622,43 +34622,6 @@
     "/inventory": {
       "get": {
         "x-public": true,
-        "x-mcp": {
-          "scope": "inventory.view",
-          "tools": [
-            {
-              "name": "search_inventory",
-              "accounts": [
-                "merchant"
-              ],
-              "description": "Find your inventory by SKU or title and check stock availability."
-            },
-            {
-              "name": "search_merchant_inventory",
-              "accounts": [
-                "service_provider"
-              ],
-              "selectMerchant": true,
-              "description": "Find inventory by SKU or title for a merchant served by this provider."
-            }
-          ],
-          "query": {
-            "query": "q",
-            "page": "page"
-          },
-          "fixedQuery": {
-            "per_page": 20
-          },
-          "collection": "items",
-          "fields": {
-            "id": "id",
-            "sku": "merchant_sku",
-            "title": "title",
-            "inStock": "quantity_in_stock",
-            "available": "available_quantity",
-            "allocated": "allocated_quantity",
-            "inbound": "inbound_quantity"
-          }
-        },
         "summary": "List inventory items",
         "description": "Returns a paginated list of inventory items for the active merchant or service provider. Each entry includes both the product UUID and the numeric inventory ID.",
         "operationId": "get-inventory",
@@ -34670,10 +34633,6 @@
             "schema": {
               "type": "string",
               "description": "Search by title, SKU, identifier, tag or condition. Use at least 3 characters excluding slashes and backslashes, or the search filter is ignored.",
-              "x-mcp-search": {
-                "minLength": 3,
-                "ignore": "/\\"
-              },
               "example": "widget"
             }
           },
@@ -35868,35 +35827,6 @@
     "/shipments/inbound": {
       "get": {
         "x-public": true,
-        "x-mcp": {
-          "scope": "inbound_shipments.view",
-          "tools": [
-            {
-              "name": "list_inbound_shipments",
-              "accounts": [
-                "merchant",
-                "service_provider"
-              ],
-              "description": "Check incoming shipments, receiving status and quantities, newest first."
-            }
-          ],
-          "query": {
-            "page": "page"
-          },
-          "flags": {
-            "notReceived": "filters[not_received]"
-          },
-          "collection": "shipments",
-          "fields": {
-            "id": "id",
-            "name": "name",
-            "merchantId": "merchant_id",
-            "status": "status",
-            "expected": "expected_quantity",
-            "received": "received_quantity",
-            "eta": "eta"
-          }
-        },
         "summary": "List inbound shipments",
         "description": "Get a paginated list of active (non-archived) inbound shipments.",
         "operationId": "get-inbound-shipments",
@@ -39053,33 +38983,6 @@
     "/shipments/outbound": {
       "get": {
         "x-public": true,
-        "x-mcp": {
-          "scope": "outbound_shipments.view",
-          "tools": [
-            {
-              "name": "list_outbound_shipments",
-              "accounts": [
-                "merchant",
-                "service_provider"
-              ],
-              "description": "Check outbound shipment status and shipping dates, newest first."
-            }
-          ],
-          "query": {
-            "page": "page"
-          },
-          "flags": {
-            "notShipped": "filters[not_shipped]"
-          },
-          "collection": "shipments",
-          "fields": {
-            "id": "id",
-            "name": "name",
-            "merchantId": "merchant_id",
-            "status": "status",
-            "shippedAt": "shipped_at"
-          }
-        },
         "summary": "List outbound shipments",
         "description": "Lists the narrated provider's outbound shipments that are not archived or deleted, newest first, twenty to a page.",
         "operationId": "list-outbound-shipments",
@@ -53752,23 +53655,6 @@
     "/warehouses": {
       "get": {
         "x-public": true,
-        "x-mcp": {
-          "scope": "warehouses.index",
-          "tools": [
-            {
-              "name": "list_warehouses",
-              "accounts": [
-                "service_provider"
-              ],
-              "description": "List this service provider’s warehouse names and IDs."
-            }
-          ],
-          "collection": "warehouses",
-          "fields": {
-            "id": "id",
-            "name": "name"
-          }
-        },
         "summary": "List warehouses",
         "operationId": "list-warehouses",
         "tags": [
@@ -54134,24 +54020,6 @@
     "/merchants": {
       "get": {
         "x-public": true,
-        "x-mcp": {
-          "scope": "merchants.view",
-          "tools": [
-            {
-              "name": "list_merchants",
-              "accounts": [
-                "service_provider"
-              ],
-              "description": "List merchant IDs and names for this service provider."
-            }
-          ],
-          "localPageSize": 50,
-          "collection": "merchants",
-          "fields": {
-            "id": "id",
-            "name": "name"
-          }
-        },
         "summary": "List merchants",
         "operationId": "list-merchants",
         "tags": [
