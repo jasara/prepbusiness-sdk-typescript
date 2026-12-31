@@ -29,3 +29,13 @@ test('manual and scheduled refreshes still fetch the current public bundle', asy
 
     assert.equal(document, bundle);
 });
+
+test('consumers can read the bundled public document without importing SDK internals', async () => {
+    const { default: specification } = await import('@prepbusiness/sdk/openapi.json', { with: { type: 'json' } });
+    assert.equal(specification.paths['/inventory'].get['x-public'], true);
+    for (const item of Object.values(specification.paths)) {
+        for (const verb of ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace']) {
+            if (item[verb]) assert.equal(item[verb]['x-public'], true);
+        }
+    }
+});

@@ -1,17 +1,19 @@
 {
   "name": "@prepbusiness/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Typed API client for PrepBusiness merchants and service providers",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./openapi.json": "./openapi.json"
   },
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "openapi.json"
   ],
   "engines": {
     "node": ">=22"
@@ -22,8 +24,10 @@
   "scripts": {
     "generate": "node scripts/generate.mjs",
     "build": "tsc",
-    "test": "npm run build && node --test tests/*.test.mjs",
-    "prepack": "npm test"
+    "test": "npm run check:spec && npm run build && node --test tests/*.test.mjs",
+    "prepack": "npm test",
+    "prepare": "npm run build",
+    "check:spec": "node scripts/generate.mjs openapi.json --check"
   },
   "dependencies": {
     "openapi-fetch": "^0.17.0"

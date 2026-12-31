@@ -33,7 +33,9 @@ jobs:
       - uses: peter-evans/create-pull-request@v7
         with:
           branch: automation/refresh-api
-          add-paths: src/schema.ts
-          title: Refresh PrepBusiness API types
-          commit-message: Regenerate types from the public OpenAPI document
+          add-paths: |
+            openapi.json
+            src/schema.ts
+          title: Refresh the public OpenAPI bundle and SDK types
+          commit-message: Update the public OpenAPI document and regenerate types
           body: Review the generated API changes and select a release version before publishing.
