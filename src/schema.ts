@@ -296,7 +296,7 @@ export interface paths {
         put?: never;
         /**
          * Search Amazon catalog items by image
-         * @description Embeds the uploaded JPEG or PNG and returns catalog items in the given marketplace whose stored main image is among the 100 nearest indexed images. Results are ordered by similarity, then ASIN, and include at most `limit` items (20 when omitted, 50 at most). `similarity_score` is cosine similarity from -1 to 1. `minimum_similarity` omits weaker matches; it defaults to -1, which keeps every nearest image. The uploaded image is not added to the catalog index. Catalog items are shared Amazon data, so any authenticated account may search them.
+         * @description Searches Amazon catalog items in a marketplace for products visually similar to an uploaded JPEG or PNG image, ordered by similarity.
          */
         post: operations["search-amazon-catalog-items-by-image"];
         delete?: never;
@@ -396,7 +396,7 @@ export interface paths {
         put?: never;
         /**
          * Create a Walmart channel
-         * @description Create a new Walmart channel for the current merchant. The channel is created in an unauthorized state; use the authorize-url endpoint to begin the OAuth flow. Each Walmart channel uses one purchased channel connection; when none is available the request fails with a 422 validation error on channel_connections.
+         * @description Creates a new Walmart channel for the current merchant using an available channel connection, ready for OAuth authorization.
          */
         post: operations["create-walmart-channel"];
         delete?: never;
@@ -863,7 +863,7 @@ export interface paths {
         get?: never;
         /**
          * Update a WFS shipment's quantities
-         * @description Changes the unit quantities of a submitted WFS inbound order's shipment; a 200 does not mean Walmart applied the change, and the latest timeline entry says whether it was updated (`shipment_quantities_updated`), rejected (`shipment_quantities_rejected`, answered 422) or unconfirmed (`shipment_quantities_update_unconfirmed`).
+         * @description Requests unit quantity updates for a submitted WFS shipment and records Walmart's outcome on the order timeline.
          */
         put: operations["update-wfs-shipment-quantities"];
         post?: never;
@@ -884,7 +884,7 @@ export interface paths {
         put?: never;
         /**
          * Submit tracking for a WFS shipment
-         * @description Sends a shipment's carrier and tracking numbers to Walmart and records the answer on the order's timeline as `tracking_submitted` (the shipment then shows the carrier and numbers), `tracking_rejected` (answered 422) or `api_error_occurred` (answered 502).
+         * @description Submits a WFS shipment's carrier and tracking numbers to Walmart and records the result on the order timeline.
          */
         post: operations["submit-wfs-shipment-tracking"];
         delete?: never;
@@ -948,12 +948,12 @@ export interface paths {
         put?: never;
         /**
          * Book a carrier for a WFS shipment
-         * @description Books a carrier for a WFS shipment from one of its rate quotes, whose type decides which fields are required, and records Walmart's answer on the order's timeline as `carrier_booked`, `carrier_booking_rejected` (answered 422), `carrier_booking_unconfirmed` (answered 200 with `carrier_booking.state` `unconfirmed`) or `api_error_occurred` (answered 502).
+         * @description Books a carrier for a WFS shipment using a rate quote and records Walmart's response on the order timeline.
          */
         post: operations["book-wfs-shipment-carrier"];
         /**
          * Cancel the carrier booking of a WFS shipment
-         * @description Cancels a WFS shipment's live carrier booking with Walmart and records the answer on the order's timeline as `carrier_booking_cancelled`, `carrier_booking_cancellation_rejected` (answered 422) or `api_error_occurred` (answered 502).
+         * @description Cancels a WFS shipment's active carrier booking with Walmart and records the result on the order timeline.
          */
         delete: operations["cancel-wfs-shipment-carrier-booking"];
         options?: never;
@@ -976,7 +976,7 @@ export interface paths {
         put?: never;
         /**
          * Generate the carrier label of a WFS shipment
-         * @description Asks Walmart to generate the carrier label for a WFS shipment's Parcel booking asynchronously, recording the answer on the order's timeline as `carrier_label_generated`, `carrier_label_rejected` (answered 422) or `api_error_occurred` (answered 502).
+         * @description Requests asynchronous carrier label generation from Walmart for a WFS Parcel shipment and records the result on the order timeline.
          */
         post: operations["generate-wfs-shipment-carrier-label"];
         delete?: never;
@@ -1035,7 +1035,7 @@ export interface paths {
         get?: never;
         /**
          * Reschedule the pickup of a WFS shipment
-         * @description Reschedules the pickup of a WFS shipment's live LTL booking with Walmart under the booked quote, recording the answer on the order's timeline as `pickup_rescheduled`, `pickup_reschedule_rejected` (answered 422) or `api_error_occurred` (answered 502).
+         * @description Reschedules the pickup for an active WFS LTL carrier booking with Walmart and records the result on the order timeline.
          */
         put: operations["reschedule-wfs-shipment-pickup"];
         post?: never;
@@ -1215,13 +1215,13 @@ export interface paths {
         };
         /**
          * List products
-         * @description Get a paginated list of products for the current merchant. Requires a merchant scope; a service provider scope is optional, and a request without a merchant scope returns a 422. Returns product details only — use the stock endpoints for quantities. Deleted products are excluded. Products and inventory items refer to the same underlying records and share the same UUID. Product responses expose uuid, without the integer inventory id. Inbound shipment add-item accepts the product UUID directly in product_uuid as an alternative to item_id. Inbound shipment update-item still requires the integer inventory id; resolve it through GET /inventory?product_uuids[]={uuid} or GET /inventory?merchant_skus[]={sku}.
+         * @description Returns a paginated list of active products for the merchant without stock quantities. Use the inventory or stock endpoints when you need stock counts or numeric inventory IDs.
          */
         get: operations["list-products"];
         put?: never;
         /**
          * Create a product
-         * @description Create a product for the current merchant. Requires a merchant scope; a service provider scope is optional, and a request without a merchant scope returns a 422. `merchant_sku` must be unique among the merchant's products that have not been deleted, so a SKU freed up by deleting a product can be reused.
+         * @description Creates a new product for the current merchant. The merchant SKU must be unique among the merchant's active products.
          */
         post: operations["create-product"];
         delete?: never;
@@ -1239,18 +1239,18 @@ export interface paths {
         };
         /**
          * Get a product
-         * @description Get a single product by its UUID, including its images, identifiers and tags. Requires a merchant scope; a service provider scope is optional, and a request without a merchant scope returns a 422. Returns product details only — use the stock endpoints for quantities. Deleted products are returned with `is_deleted` set to true.
+         * @description Retrieves details for a single merchant product by UUID, including its images, identifiers, and tags. Deleted products remain accessible with their deleted flag set.
          */
         get: operations["get-product"];
         /**
          * Update a product
-         * @description Update a product's details. Requires a merchant scope; a service provider scope is optional, and a request without a merchant scope returns a 422. Only the properties present in the request body are changed; omitted properties are left as they are. A property sent as `null` is cleared. `dimensions` and `weight` are each written as a whole: their measurements and the unit must be sent together, and sending one as `null` clears it. When the product has `are_dimensions_locked` set, sending `dimensions` or `weight` returns a 422. Deleted products cannot be updated and return a 404.
+         * @description Updates the provided fields on an active merchant product while leaving omitted fields unchanged. Dimensions and weight cannot be modified while dimensions are locked.
          */
         put: operations["update-product"];
         post?: never;
         /**
          * Delete a product
-         * @description Delete a product. Requires a merchant scope; a service provider scope is optional, and a request without a merchant scope returns a 422. The product is soft deleted: it disappears from the list endpoint, is still readable on the detail endpoint with `is_deleted` set to true, and frees its `merchant_sku` for reuse. Deleting a product that already has stock history requires the `products:delete_with_history` privilege and otherwise returns a 403. Deleting an already deleted product returns a 404.
+         * @description Deletes a merchant product, removing it from product lists and freeing its merchant SKU for reuse. Products with stock history require elevated permission to delete.
          */
         delete: operations["delete-product"];
         options?: never;
@@ -1267,7 +1267,7 @@ export interface paths {
         };
         /**
          * List merchant supplier items
-         * @description Lists live items eligible for sourcing across the selected merchant's live suppliers, including matched items and existing composition components. Requires suppliers:view and a selected merchant. An optional service provider must be connected. Search and plain filters combine before pagination. Each item appears once. Unknown, foreign and deleted UUIDs match no rows. UUID lists use the current sort order.
+         * @description Lists active supplier items available for sourcing across all of the merchant's active suppliers. Supports filtering by search terms, stock availability, and Amazon brand.
          */
         get: operations["index-merchant-supplier-items"];
         put?: never;
@@ -1287,7 +1287,7 @@ export interface paths {
         };
         /**
          * List Amazon catalog item matches
-         * @description Lists the merchant's matches between live supplier items and Amazon catalogue items. All methods and statuses are included by default. Search fields and remaining filters apply before pagination. Identifier provenance is null for attribute comparison and recommendation matches. Requires a selected merchant with the Sourcing entitlement and suppliers:view. An optional service provider must be connected to the selected merchant. Reading never queues or changes anything.
+         * @description Lists matches between active supplier items and Amazon catalogue items across all match methods and review statuses. Supports filtering by search terms, stock availability, and brand.
          */
         get: operations["index-amazon-catalog-item-matches"];
         put?: never;
@@ -1307,7 +1307,7 @@ export interface paths {
         };
         /**
          * List unmatched supplier items
-         * @description Lists live merchant supplier items with no visible Amazon match of any method or status and no membership in a visible live composition. Compositions with a deleted or foreign parent are invisible. Requires a selected merchant with the Sourcing entitlement and suppliers:view. An optional service provider must be connected. Each item includes its best saved recommendation or null. Requests with recommendation=with or min_recommendation_confidence sort by confidence first. Reading never queues or changes anything.
+         * @description Lists active supplier items that have no Amazon match and do not belong to any composition, along with their best saved recommendation if available.
          */
         get: operations["index-amazon-unmatched-supplier-items"];
         put?: never;
@@ -1327,7 +1327,7 @@ export interface paths {
         };
         /**
          * Count Review Links tabs
-         * @description Counts the selected merchant's visible system matches, whole compositions, and unmatched supplier items with and without recommendations. Each count has its own search-language expression. Omission includes every method and status. no_matches sums the two filtered unmatched counts. Availability applies to every tab. The minimum stock quantity parameter applies to every component of a composition. Use each other tab expression to filter its stock quantity. Requires a selected merchant with the Sourcing entitlement and suppliers:view. An optional service provider must be connected. Reading never queues or changes anything.
+         * @description Returns summary counts of system matches, compositions, and unmatched supplier items (with and without recommendations). Supports per-tab search filters along with shared stock and brand filters.
          */
         get: operations["count-amazon-review-links"];
         put?: never;
@@ -1347,13 +1347,13 @@ export interface paths {
         };
         /**
          * List earlier Amazon catalogue match recommendation requests for a supplier item
-         * @description Requires a selected merchant, suppliers:view and the Sourcing entitlement, subject to existing developer middleware semantics. A connected service provider may act as delegate. Use q to filter by supplier_item_uuid and marketplace_id using the search language. Omit q to list all visible saved requests. Includes every request status, ordered by created_at then uuid descending by default; sorts can override this. Use per_page=1 to retrieve the latest matching request. Unknown, other-merchant, deleted or brand-restricted supplier items, and items of deleted suppliers, have no visible history. Readable while generation is disabled; never generates recommendations or queues work. Each entry has the same shape as the single-request endpoint.
+         * @description Lists saved Amazon match recommendation requests across all statuses, ordered newest first by default. Supports filtering by supplier item and marketplace.
          */
         get: operations["index-amazon-catalog-match-recommendation-requests"];
         put?: never;
         /**
          * Request ranked Amazon catalogue match recommendations for a supplier item
-         * @description Disabled unless the deployment enables it with every limit configured and binds a model provider; otherwise answers 503 without storing, queueing or sending anything. A well-formed `supplier_item_uuid` must identify a live item of a live supplier of the selected merchant with an unrestricted brand. Ineligible items return 404 before permissions are checked; the body is validated last. Requires a selected merchant, `suppliers:manage` and the Sourcing entitlement (also for developers); a connected service provider may act as delegate. Records the supplier item's fields, then searches Amazon once (first page, at most the configured candidate count) under the shared catalogue search admission and asks the model once per attempt. Results are read with GET. Nothing is matched, composed, decided or calculated automatically.
+         * @description Starts a match recommendation request that searches Amazon and scores candidate catalogue items for a supplier item. Results are for review only and do not automatically create or accept matches.
          */
         post: operations["request-amazon-catalog-match-recommendations"];
         delete?: never;
@@ -1371,7 +1371,7 @@ export interface paths {
         };
         /**
          * Show an Amazon catalogue match recommendation request
-         * @description Requires a selected merchant and `suppliers:view`; a connected service provider may act as delegate. Only the merchant's requests whose supplier item and supplier are live and whose item brand is unrestricted are visible; any other identifier is a 404. Readable while recommendations are disabled. Confidence values are uncalibrated model estimates for human review.
+         * @description Retrieves a saved Amazon match recommendation request and its evaluated candidates. Confidence scores are estimates intended to assist human review.
          */
         get: operations["show-amazon-catalog-match-recommendation-request"];
         put?: never;
@@ -1393,7 +1393,7 @@ export interface paths {
         put?: never;
         /**
          * Decline an Amazon catalogue match recommendation
-         * @description Record a rejected recommendation match for the exact assessed candidate named in the body. The request must be finished and visible to the selected merchant. Requires suppliers:manage and a signed-in user. The server sets the decider and rejection time. An already rejected match for the pair is returned unchanged. An existing pending or accepted match for the pair causes a conflict. The rejected match removes the supplier item from the unmatched list and counts and can be reopened with the existing match endpoint.
+         * @description Declines a recommended Amazon catalogue match by recording it as rejected for the supplier item. Removes the item from unmatched lists while allowing the decision to be reopened later.
          */
         post: operations["decline-amazon-catalog-match-recommendation"];
         delete?: never;
@@ -1411,13 +1411,13 @@ export interface paths {
         };
         /**
          * List Amazon sourcing compositions
-         * @description Lists complete live compositions for the selected merchant. A supplier or item clause selects compositions containing a matching component and returns all their components. Requires suppliers:view, a selected merchant and an optional connected provider. Every component must meet the stock filters. Pending verification includes absent verification rows and reopened decisions.
+         * @description Lists active product compositions for the merchant with all of their components. Supports filtering by search terms, supplier, stock availability, brand, and verification status.
          */
         get: operations["index-amazon-sourcing-compositions"];
         put?: never;
         /**
          * Create an immutable Amazon sourcing composition
-         * @description Creates one composition and all components atomically. Each component requires a quantity. An omitted units_per_supplier_unit uses the supplier item's recorded pack size, or 1 when unrecorded. Duplicate supplier items and revision, position, or decision fields are rejected.
+         * @description Creates a new Amazon product composition along with its supplier item components and quantities. Pack size defaults to the supplier item's recorded pack size, or 1 if unrecorded.
          */
         post: operations["create-amazon-sourcing-composition"];
         delete?: never;
@@ -1462,7 +1462,7 @@ export interface paths {
         put?: never;
         /**
          * Accept an Amazon sourcing composition
-         * @description Accepts the composition: sets `verification.accepted_at` to now and `verification.decided_by_user_uuid` to the signed-in user, and clears `verification.rejected_at`. Accepting an already accepted composition changes nothing and keeps the original timestamp and decider. Requires a merchant scope; a service provider scope is optional and must be connected to the merchant, otherwise the request returns a 400. A request without a merchant scope returns a 422. A composition outside the narrated merchant, or with a deleted supplier item or supplier, returns a 404 before permissions are checked. Requires the `suppliers:manage` permission and a signed-in user. The request body is ignored: the decider is the signed-in user and the timestamp is the current time. The decision concerns the identity of the exact immutable target, components, quantities and conversions; it does not approve economics or change legacy matches. When the composition becomes accepted, calculation of every eligible channel opportunity (both fulfilment methods on every live Amazon channel of the merchant mapped to the composition's catalogue marketplace) is queued after the transaction commits; the response does not wait for it, and a repeated acceptance queues nothing.
+         * @description Marks the composition's product match as accepted and queues channel profitability calculations for eligible Amazon channels. Repeating this action on an already accepted composition makes no changes.
          */
         post: operations["accept-amazon-sourcing-composition"];
         delete?: never;
@@ -1484,7 +1484,7 @@ export interface paths {
         put?: never;
         /**
          * Reject an Amazon sourcing composition
-         * @description Rejects the composition: sets `verification.rejected_at` to now and `verification.decided_by_user_uuid` to the signed-in user, and clears `verification.accepted_at`. Rejecting an already rejected composition changes nothing and keeps the original timestamp and decider. Requires a merchant scope; a service provider scope is optional and must be connected to the merchant, otherwise the request returns a 400. A request without a merchant scope returns a 422. A composition outside the narrated merchant, or with a deleted supplier item or supplier, returns a 404 before permissions are checked. Requires the `suppliers:manage` permission and a signed-in user. The request body is ignored: the decider is the signed-in user and the timestamp is the current time. The decision concerns the identity of the exact immutable target, components, quantities and conversions; it does not approve economics, change legacy matches or trigger calculations.
+         * @description Marks the composition's product match as rejected. Repeating this action on an already rejected composition leaves the original decision unchanged.
          */
         post: operations["reject-amazon-sourcing-composition"];
         delete?: never;
@@ -1506,7 +1506,7 @@ export interface paths {
         put?: never;
         /**
          * Reopen an Amazon sourcing composition
-         * @description Returns the composition to pending: clears `verification.accepted_at`, `verification.rejected_at` and `verification.decided_by_user_uuid`. Reopening a pending composition changes nothing. Requires a merchant scope; a service provider scope is optional and must be connected to the merchant, otherwise the request returns a 400. A request without a merchant scope returns a 422. A composition outside the narrated merchant, or with a deleted supplier item or supplier, returns a 404 before permissions are checked. Requires the `suppliers:manage` permission and a signed-in user. The request body is ignored. The decision concerns the identity of the exact immutable target, components, quantities and conversions; it does not approve economics, change legacy matches or trigger calculations.
+         * @description Resets the composition's verification status back to pending review. Repeating this action on a pending composition makes no changes.
          */
         post: operations["reopen-amazon-sourcing-composition"];
         delete?: never;
@@ -1528,7 +1528,7 @@ export interface paths {
         };
         /**
          * Show Amazon channel opportunity inputs
-         * @description Returns editable volume, component cost overrides and fees for one composition, Amazon channel and fulfilment method, together with an automatic monthly volume estimate and a catalogue sales rank when available. The estimate is returned even with an entered volume, which takes precedence for `effective_volume`. A catalogue rank can be returned when no estimate is available. Unset volume and component costs are null, and fees default to an empty list. Inputs for different channels and fulfilment methods are independent. A merchant context is required, and a service provider must be connected to that merchant. The composition, its supplier items and suppliers must be available to the merchant. The Amazon channel must belong to the same merchant and serve the composition's marketplace. An inactive channel connection does not prevent reading these inputs. Requires `suppliers:view`.
+         * @description Retrieves the editable volume, component cost overrides, and fees for a composition on an Amazon channel and fulfilment method. Also returns automatic volume estimates and sales rank when available.
          */
         get: operations["show-amazon-channel-opportunity-inputs"];
         put?: never;
@@ -1538,7 +1538,7 @@ export interface paths {
         head?: never;
         /**
          * Update Amazon channel opportunity volume
-         * @description Sets the opportunity's expected monthly sales volume. Provide a positive integer for `volume`, or null to use an automatic estimate when available. Blank strings are invalid. Returns the complete opportunity inputs, including the effective volume, any available automatic estimate and the catalogue rank observation. A merchant context is required, and a service provider must be connected to that merchant. The composition, its supplier items and suppliers must be available to the merchant. The Amazon channel must belong to the same merchant and serve the composition's marketplace. An inactive channel connection does not prevent editing these inputs. Requires `suppliers:manage`. Changes apply only to the selected channel and fulfilment method. Editing is allowed regardless of the composition's verification status. Changed inputs refresh calculations asynchronously for accepted compositions. Repeating the same values leaves the inputs unchanged. Unknown request fields are rejected.
+         * @description Sets or clears the expected monthly sales volume for a composition on a specific channel and fulfilment method. Clearing it falls back to the automatic estimate when available.
          */
         patch: operations["update-amazon-channel-opportunity-inputs"];
         trace?: never;
@@ -1559,7 +1559,7 @@ export interface paths {
         get?: never;
         /**
          * Replace an Amazon channel opportunity component cost
-         * @description Sets a component's supplier cost override for this opportunity, per supplier purchasing unit. Provide a `cost` object to set the override, or null to remove it. Blank strings are invalid. The component must belong to the composition. Amounts are nonnegative decimal strings, rounded half-up to four decimal places, with a maximum of 99999999.9999 after rounding. Use supported uppercase ISO 4217 currency codes. Currencies may differ between inputs; no currency conversion is performed. Returns the complete opportunity inputs. A merchant context is required, and a service provider must be connected to that merchant. The composition, its supplier items and suppliers must be available to the merchant. The Amazon channel must belong to the same merchant and serve the composition's marketplace. An inactive channel connection does not prevent editing these inputs. Requires `suppliers:manage`. Changes apply only to the selected channel and fulfilment method. Editing is allowed regardless of the composition's verification status. Changed inputs refresh calculations asynchronously for accepted compositions. Repeating the same values leaves the inputs unchanged. Unknown request fields are rejected.
+         * @description Sets or clears a component's supplier cost override for a specific channel and fulfilment method. Updated values automatically refresh profitability calculations for accepted compositions.
          */
         put: operations["replace-amazon-channel-opportunity-component-cost"];
         post?: never;
@@ -1583,7 +1583,7 @@ export interface paths {
         get?: never;
         /**
          * Replace Amazon channel opportunity fees
-         * @description Replaces the complete list of fees charged per marketplace sale. Provide an empty `fees` list to clear them. Each fee has a kind, label, amount and currency, and the response preserves their order. Amounts are nonnegative decimal strings, rounded half-up to four decimal places, with a maximum of 99999999.9999 after rounding. Use supported uppercase ISO 4217 currency codes. Currencies may differ between inputs; no currency conversion is performed. Returns the complete opportunity inputs. A merchant context is required, and a service provider must be connected to that merchant. The composition, its supplier items and suppliers must be available to the merchant. The Amazon channel must belong to the same merchant and serve the composition's marketplace. An inactive channel connection does not prevent editing these inputs. Requires `suppliers:manage`. Changes apply only to the selected channel and fulfilment method. Editing is allowed regardless of the composition's verification status. Changed inputs refresh calculations asynchronously for accepted compositions. Repeating the same values leaves the inputs unchanged. Unknown request fields are rejected.
+         * @description Replaces the list of per-sale fees for a composition on a specific channel and fulfilment method. Send an empty list to clear all fees and refresh calculations for accepted compositions.
          */
         put: operations["replace-amazon-channel-opportunity-fees"];
         post?: never;
@@ -1607,7 +1607,7 @@ export interface paths {
         get?: never;
         /**
          * Replace an Amazon channel opportunity sell price
-         * @description Sets the price you expect to sell at for this opportunity. Provide a `sell_price` object to set it, or null to remove it. While set, calculations use it in place of the observed price history, so an opportunity whose listing has no observed price can still be calculated; Amazon fees are estimated at that price. Removing it returns the opportunity to the observed price history. Blank strings are invalid. Amounts are positive decimal strings, rounded half-up to four decimal places, with a maximum of 99999999.9999 after rounding. Use supported uppercase ISO 4217 currency codes; no currency conversion is performed. Returns the complete opportunity inputs. A merchant context is required, and a service provider must be connected to that merchant. The composition, its supplier items and suppliers must be available to the merchant. The Amazon channel must belong to the same merchant and serve the composition's marketplace. An inactive channel connection does not prevent editing these inputs. Requires `suppliers:manage`. Changes apply only to the selected channel and fulfilment method. Editing is allowed regardless of the composition's verification status. Changed inputs refresh calculations asynchronously for accepted compositions. Repeating the same value leaves the inputs unchanged. Unknown request fields are rejected.
+         * @description Sets or clears a manual selling price override for a composition on a specific channel and fulfilment method. When set, calculations use this price instead of observed price history.
          */
         put: operations["replace-amazon-channel-opportunity-sell-price"];
         post?: never;
@@ -1628,7 +1628,7 @@ export interface paths {
         put?: never;
         /**
          * Accept an Amazon catalog item match
-         * @description Accept the match: sets `accepted_at` to now and `decided_by_user_uuid` to the authenticated user, and clears `rejected_at`, in one update. A rejected match can be accepted. Accepting an already accepted match changes nothing and keeps the original `accepted_at` and decider. Applies to matches of every method, `shared_identifier`, `attribute_comparison` or `recommendation`; nothing is decided automatically. Requires a merchant scope; a service provider scope is optional, and a request without a merchant scope returns a 422. Requires the `suppliers:manage` permission and a signed-in user. A match outside the narrated merchant, or whose supplier item or supplier is deleted, returns a 404. The request takes no body.
+         * @description Marks an Amazon catalogue item match as accepted. Repeating this action on an already accepted match leaves the original decision unchanged.
          */
         post: operations["accept-amazon-catalog-item-match"];
         delete?: never;
@@ -1648,7 +1648,7 @@ export interface paths {
         put?: never;
         /**
          * Reject an Amazon catalog item match
-         * @description Reject the match: sets `rejected_at` to now and `decided_by_user_uuid` to the authenticated user, and clears `accepted_at`, in one update. An accepted match can be rejected. Rejecting an already rejected match changes nothing and keeps the original `rejected_at` and decider. Applies to matches of every method, `shared_identifier`, `attribute_comparison` or `recommendation`; nothing is decided automatically. Requires a merchant scope; a service provider scope is optional, and a request without a merchant scope returns a 422. Requires the `suppliers:manage` permission and a signed-in user. A match outside the narrated merchant, or whose supplier item or supplier is deleted, returns a 404. The request takes no body.
+         * @description Marks an Amazon catalogue item match as rejected. Repeating this action on an already rejected match leaves the original decision unchanged.
          */
         post: operations["reject-amazon-catalog-item-match"];
         delete?: never;
@@ -1668,7 +1668,7 @@ export interface paths {
         put?: never;
         /**
          * Reopen an Amazon catalog item match
-         * @description Return the match to pending by clearing `accepted_at`, `rejected_at` and `decided_by_user_uuid`. Reopening a pending match changes nothing. Applies to matches of every method, `shared_identifier`, `attribute_comparison` or `recommendation`; nothing is decided automatically. Requires a merchant scope; a service provider scope is optional, and a request without a merchant scope returns a 422. Requires the `suppliers:manage` permission and a signed-in user. A match outside the narrated merchant, or whose supplier item or supplier is deleted, returns a 404. The request takes no body.
+         * @description Resets an Amazon catalogue item match back to pending review. Repeating this action on a pending match makes no changes.
          */
         post: operations["reopen-amazon-catalog-item-match"];
         delete?: never;
@@ -1686,7 +1686,7 @@ export interface paths {
         };
         /**
          * List Amazon channel opportunity results
-         * @description Returns stored channel opportunity results only; it never calculates, queues work or requests Amazon, so the list is empty until results have been calculated. A result is listed while its composition is visible to the merchant with every supplier item and supplier live, its identity verification is accepted, and its channel is a live Amazon channel of the merchant whose connection marketplace equals the composition's catalogue marketplace; a stored result that no longer qualifies is omitted from the data and the summary. Inactive credentials do not hide a result. Requires merchant scope and `suppliers:view`; an optional narrated provider must be connected. `q` filters calculation columns and `composition_q` selects compositions. The two expressions and other filters combine with AND; `supplier_uuid` and `supplier_item_uuid` keep each whole composition with any matching component, once. An unknown or foreign filter value returns an empty list. Before pagination, results are ordered by stored `estimated_profit` descending by default. Use `sorts` to order by supplier component cost per sale, monthly sales volume or estimated profit. Nulls sort last in either direction. Ties are ordered by `calculated_at` descending and composition, channel, fulfilment method and kind ascending. Monetary amounts are compared as stored in each row's currency. The summary counts the entire filtered eligible set, independently of the page; results are alternatives (channels, fulfilment methods, kinds and currencies), so profits and volumes are never totalled. category_counts respects all other filters and eligibility but ignores category and pagination. The existing summary also remains independent of category and pagination; calculated_count means skipped_reason IS NULL, including zero or negative profit. total and pagination describe only the selected category. Counts do not sum profits or volumes. Every component must meet the stock filters. The summary and category counts use the same stock filters as the list.
+         * @description Lists calculated Amazon channel profitability opportunities for accepted compositions, along with filtered summary counts. Supports filtering by search, supplier, stock, brand, and category.
          */
         get: operations["index-amazon-channel-opportunities"];
         put?: never;
@@ -1708,7 +1708,7 @@ export interface paths {
         put?: never;
         /**
          * Request Amazon channel opportunity recalculation
-         * @description Queues asynchronous calculation of the narrated merchant's channel opportunities and returns no profit. Requires merchant scope and `suppliers:manage`; an optional narrated provider must be connected, and a body cannot select another merchant. Optional `composition_uuid`, `channel_uuid` and `fulfilment_method` narrow the request and combine with AND; any other field is rejected. One calculation is queued, after the surrounding transaction commits, for each eligible alternative: a visible composition with live supplier parents and an accepted identity verification, on each live Amazon channel of the merchant whose connection marketplace equals the composition's catalogue marketplace, for both fulfilment methods unless one is named, whether or not inputs or results are stored. Each alternative is calculated and stored independently and is never summed. An unknown, foreign or ineligible filter value queues nothing and is still acknowledged, so the response does not reveal whether the record exists. HTTP 202 acknowledges queueing, not completion: results appear in `GET /sourcing/amazon/channel-opportunities` once calculated, a calculation waits for that seller's Amazon fee estimate rate, and a result whose fee estimate was unavailable is stored as a `fee_estimate_unavailable` skip until a later attempt replaces it.
+         * @description Starts asynchronous recalculation of channel profitability opportunities for accepted compositions. Optional filters narrow recalculation to a specific composition, channel, or fulfilment method.
          */
         post: operations["recalculate-amazon-channel-opportunities"];
         delete?: never;
@@ -1728,11 +1728,7 @@ export interface paths {
         put?: never;
         /**
          * Refresh a brand's listing restriction statuses
-         * @description Queues a new-condition listing restriction check with Amazon for every accepted target of one brand in one marketplace and answers at once; Amazon is not called during the request. A target is one ASIN of a visible composition with live supplier parents and an accepted identity verification, on one live Amazon channel of the narrated merchant whose connection marketplace is `marketplace_id`, optionally only `channel_uuid`. Each channel and ASIN is checked once however many compositions share it, and every target is checked again, including one checked moments ago. The brand is selected as on the Brands report: `brand` is Amazon's brand exactly as the report returns it, and `brand_unknown: true` selects the report's `brand: null` row; exactly one of them is required. Requires merchant scope and `suppliers:manage`; an optional narrated provider must be connected. A well-formed `channel_uuid` that is not a live channel of the merchant is a 404 before the permission is checked; a malformed one, a missing or ambiguous brand and any other field are a 422 after it.
-         *
-         *     One refresh per merchant, marketplace, brand and channel scope (all channels being one scope) is held for 15 minutes from when it was requested. A repeat in that time queues nothing and answers 202 with `status: already_requested`, `queued_count: 0` and the `requested_at` of the refresh that is still outstanding. A different channel scope, brand or marketplace is a separate refresh. After 15 minutes a repeat queues every target again.
-         *
-         *     Checks run asynchronously on the imports queue, which is shared with listing imports, at Amazon's rate for the seller, with up to three attempts 60 and 300 seconds apart, so a large brand can take several minutes. Watch the brand's row of `GET /reports/analytics/sourcing/amazon/brands?marketplace_id=…&brand=…` (with the same `channel_uuid`): the refresh has finished when `listing_restrictions.unchecked_count` is 0 and `listing_restrictions.oldest_checked_at` is at or after `requested_at`. A check that fails at Amazon, or one for a channel whose credentials are inactive, never records a check time, so stop waiting after a timeout rather than polling forever. A brand with no accepted targets queues nothing and still answers 202 with `queued_count: 0`.
+         * @description Starts an asynchronous check of Amazon listing restrictions for all accepted items of a brand in a marketplace. Duplicate requests for the same scope within 15 minutes are ignored.
          */
         post: operations["refresh-amazon-brand-listing-restrictions"];
         delete?: never;
@@ -1750,7 +1746,7 @@ export interface paths {
         };
         /**
          * List inventory items
-         * @description Get a paginated list of inventory items for the current merchant or service provider. Inventory items and products refer to the same underlying records: uuid matches the product UUID, while id is the integer identifier required by inbound shipment update-item. Inbound shipment add-item accepts either item_id or product_uuid; provide exactly one. To resolve that integer ID, use an exact filter such as GET /inventory?merchant_skus[]=WIDGET-001 or GET /inventory?product_uuids[]=1e7f0a0f-b5a9-4d1a-a2d5-d0e0c2b1c3d4 and read id from the matching entry in data. Product responses do not include the integer inventory ID.
+         * @description Returns a paginated list of inventory items for the active merchant or service provider. Each entry includes both the product UUID and the numeric inventory ID.
          */
         get: operations["get-inventory"];
         put?: never;
@@ -2174,7 +2170,7 @@ export interface paths {
         };
         /**
          * List the lines of an outbound shipment
-         * @description Lists every line of a shipment with its item, stock, stock moves and services.
+         * @description Lists every line of a shipment with its item, stock and services.
          */
         get: operations["list-outbound-shipment-items"];
         put?: never;
@@ -2225,7 +2221,7 @@ export interface paths {
         put?: never;
         /**
          * Create an FBA transport v2024 shipping plan
-         * @description Creates a new Amazon FBA inbound shipping plan for an outbound shipment. The plan is created asynchronously via Amazon's Fulfillment Inbound API. Once created, use the returned plan to configure packing options, placement options, and transportation options before confirming the shipment.
+         * @description Creates a new Amazon FBA inbound shipping plan for an outbound shipment. Once created, use the plan to configure packing, placement, and transportation options before confirming.
          */
         post: operations["create-fba-transport-v2024-plan"];
         delete?: never;
@@ -2442,7 +2438,7 @@ export interface paths {
         put?: never;
         /**
          * Set the number of boxes in a box group
-         * @description Sets the number of physical boxes in a box group. Increasing the quantity creates new boxes with sequentially assigned numbers across all box groups in the plan. Decreasing the quantity removes the newest boxes.
+         * @description Sets the number of physical boxes in a box group. Increasing the count adds sequentially numbered boxes across the plan, while decreasing it removes the newest boxes.
          */
         post: operations["set-fba-transport-v2024-box-quantity"];
         delete?: never;
@@ -2608,7 +2604,7 @@ export interface paths {
         put?: never;
         /**
          * Submit box contents to Amazon
-         * @description Submits the plan's box contents (box groups, dimensions, weights, and items) to Amazon's Fulfillment Inbound API as packing information. The plan must have a confirmed packing option (when packing info is known) or a confirmed placement option (when packing info is unknown), and all box groups must have at least one item. Returns an operation ID that can be polled to check completion.
+         * @description Submits the plan's box contents, dimensions, and weights to Amazon and returns an operation to track completion. Requires a confirmed packing or placement option and no empty box groups.
          */
         post: operations["set-fba-transport-v2024-packing-information"];
         delete?: never;
@@ -2648,7 +2644,7 @@ export interface paths {
         put?: never;
         /**
          * Generate placement options for an FBA plan
-         * @description Triggers an asynchronous operation to generate placement options (fulfilment centre assignments) from Amazon for the plan. Poll the returned operation ID until complete, then call GET /placement-options to retrieve the results.
+         * @description Starts generating Amazon placement options (fulfilment centre assignments) for the plan. Wait for the returned operation to complete, then fetch the generated options.
          */
         post: operations["generate-fba-transport-v2024-placement-options"];
         delete?: never;
@@ -2666,7 +2662,7 @@ export interface paths {
         };
         /**
          * Fetch placement options from Amazon
-         * @description Pulls the latest placement options from Amazon and stores them on the plan. Call this after the generate-placement-options operation completes. View the resulting options via the plan resource.
+         * @description Fetches the latest placement options from Amazon and saves them on the plan. Call this after generating placement options finishes to view the updated options on the plan.
          */
         get: operations["fetch-fba-transport-v2024-placement-options"];
         put?: never;
@@ -2848,7 +2844,7 @@ export interface paths {
         put?: never;
         /**
          * Generate transportation options for shipments
-         * @description Triggers an asynchronous operation to generate transportation options (carrier and mode selections) from Amazon for one or more shipments. Poll the returned operation ID until complete, then call GET /transportation-options to fetch the results.
+         * @description Starts generating Amazon carrier and shipping mode options for one or more shipments. Wait for the returned operation to complete, then fetch the generated options.
          */
         post: operations["generate-fba-transport-v2024-transportation-options"];
         delete?: never;
@@ -3461,7 +3457,7 @@ export interface paths {
         };
         /**
          * List orders
-         * @description Returns the orders on the channels of merchants connected to the current service provider that match the query, with their items, customer and tags. When a merchant is selected, only that merchant's channels are included. The list is not paginated: a request that matches more than 10,000 orders is rejected with a 422 whose `errors.filters` message is `Too many orders match this request. Please narrow the filters (e.g. status or fulfillable) and try again.` A query value that fails validation is also rejected with a 422. A 403 is returned when the user may not view orders, or when the merchant's orders are disabled and the user may not view disabled merchants' orders.
+         * @description Lists orders matching the specified filters along with their items, customer, and tags. Rejects requests that match more than 10,000 orders so callers can narrow their filters.
          */
         get: operations["list-orders"];
         put?: never;
@@ -3483,13 +3479,7 @@ export interface paths {
         put?: never;
         /**
          * Upload orders
-         * @description Imports orders, usually mapped spreadsheet rows, into one of the merchant's channels. Each order creates a customer (or reuses the channel's customer with the same email), an address used as its default, billing and shipping address (or updates the customer's address with the same city, state/province, country and postal code), and a pending order whose lines create any missing items and channel listings.
-         *
-         *     A filled `channel_id` is looked up first: a channel that does not exist, was deleted or belongs to another merchant returns a 404 before any permission check. Then the caller needs permission to create the merchant's orders (and, while the merchant's orders are disabled, to work with disabled merchants' orders), and the service provider needs the Orders entitlement; otherwise it gets a 403 before the body is validated. Without a `channel_id` the 403 comes before the 422 for the missing field.
-         *
-         *     The body is checked in two passes. Field validation runs first. Only when every field passes are the address (required fields, state/province codes and postal code format of the country), unknown SKUs without a `title` and existing order references checked; their errors are reported together in one 422. Nothing is imported when either pass fails.
-         *
-         *     Once validated, every order is imported, including into an existing deleted order or an order uploaded earlier in the same body when the `order_id` matches, and the response does not return them. The import runs without a transaction, so an unexpected error (a 500) keeps the orders imported before it, and the order it failed on may be left without its lines. Known inputs that fail this way are a `channel_id` that is a non-numeric string or a decimal, a quantity above 2147483647, a new SKU longer than 255 characters, and shapes the schema does not allow, such as an array `order_id` or a string `items`.
+         * @description Imports orders into a merchant's channel, creating or reusing customers, addresses, inventory items, and channel listings as needed.
          */
         post: operations["upload-orders"];
         delete?: never;
@@ -3507,7 +3497,7 @@ export interface paths {
         };
         /**
          * Get an order
-         * @description Returns one order on a channel of a merchant connected to the current service provider and fulfilled from one of its warehouses, with the order's channel, items, customer, shipping address, packages, attachments and tracking numbers, and its fulfillment request. When a merchant is selected, only that merchant's orders are returned. A 404 is returned when there is no such order, including a deleted order, an order on a deleted channel and another account's order. A 403 is returned when the user may not view orders, when the merchant's orders are disabled and the user may not view disabled merchants' orders, or when the service provider does not have the Orders entitlement.
+         * @description Returns full details for a single order, including its channel, items, customer, shipping address, packages, attachments, tracking numbers, and fulfillment request.
          */
         get: operations["get-order"];
         put?: never;
@@ -3529,7 +3519,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a shipping label for an order
-         * @description Stores the uploaded file as an attachment named `Shipping Label (Manually Uploaded)` on the order. The file must be a PDF, AVIF, JPEG, PNG, WebP or BMP, judged by its content. A 422 is returned when no file is sent or the file is not one of those types. A 403 is returned when the user may not update orders, when the service provider does not have the Orders entitlement, or when the merchant's orders are disabled and the user may not view disabled merchants' orders. A 404 is returned when the order does not exist, or is not on a channel and in a warehouse of the current service provider (and, when a merchant is selected, on that merchant's channel).
+         * @description Uploads a shipping label file (PDF, AVIF, JPEG, PNG, WebP, or BMP) and attaches it to the order as a manually uploaded shipping label.
          */
         post: operations["upload-order-shipping-label"];
         delete?: never;
@@ -3549,9 +3539,7 @@ export interface paths {
         put?: never;
         /**
          * Mark an order as shipped
-         * @description Marks the order as shipped. A package holding every order item at its full quantity is created and linked to the order's fulfillment request, which the server finds itself. When `tracking_number` is sent, it is stored against the order and the new package with the given carrier. For Purolator and the UK and German carriers (`purolator`, `royal_mail`, `parcel_force`, `dpd_uk`, `dhl_uk`, `evri`, `dhl_paket_de`, `dpd_de`, `gls_de`, `hermes_de`), the tracking number is also registered with a tracking provider during the request. When the tracking provider is rate limiting, registration is retried in the background instead. For `ups`, the request may fetch a UPS access token, but the tracking number is not registered. The order status then becomes `shipped`.
-         *
-         *     The body is optional. Send no body, or omit `carrier`, to mark the order as shipped without tracking. A 422 is returned when the body fails validation, when the order is already shipped or delivered, when the order has no fulfillment request, or when `other` is the carrier of an Amazon order. These checks run together, so one response can report several of them. A 403 is returned when the user may not update orders, when the service provider does not have the Orders entitlement, or when the merchant's orders are disabled and the user may not view disabled merchants' orders. A 404 is returned when the order does not exist, or is not on a channel and in a warehouse of the current service provider (and, when a merchant is selected, on that merchant's channel).
+         * @description Marks an order as shipped and creates a package containing all order items. Optionally records a carrier and tracking number and registers supported carriers for tracking.
          */
         post: operations["mark-order-as-shipped"];
         delete?: never;
@@ -3994,9 +3982,7 @@ export interface paths {
         put?: never;
         /**
          * Create a merchant webhook
-         * @description Create a webhook subscription for a merchant. Merchant tokens can create subscriptions for their own merchant when the user has webhooks:create permission. The response includes the full signing secret; store it immediately because subsequent reads mask it.
-         *
-         *     Webhook requests include a Signature header containing the lowercase hexadecimal HMAC-SHA256 of the entire raw JSON request body, using the webhook secret as the key. Verify the raw bytes received, before parsing or reserializing JSON, using a constant-time comparison. Compute the digest over the complete CloudEvent envelope and data.
+         * @description Creates a webhook subscription for a merchant and returns the signing secret once for verifying future deliveries. Store the secret immediately, as later reads mask it.
          */
         post: operations["create-merchant-webhook"];
         delete?: never;
@@ -4552,7 +4538,7 @@ export interface components {
     schemas: {
         /**
          * SupplierItemCost
-         * @description A quantity-break cost tier for a supplier item. Price changes are kept as history: updating the cost inserts a new record rather than overwriting the old one, so `current_cost` and `upcoming_cost` are derived from that history rather than being stored directly.
+         * @description A quantity-break pricing tier for a supplier item. Shows the active and any scheduled upcoming prices derived from the item's price history.
          */
         SupplierItemCost: {
             /**
@@ -5063,7 +5049,7 @@ export interface components {
                 confirmed_at: string | null;
             }[];
         };
-        /** @description One entry per group of Amazon shipment boxes. A box group object when the boxes match one of the plan's local box groups. An empty array when they match no local box group: this is not an empty box group, and it does not mean the shipment has no box groups. Other entries in the same list are unaffected. */
+        /** @description A group of boxes in an Amazon shipment. Contains the matching box group details, or an empty array if the shipment boxes do not match a local box group. */
         ShipmentBoxGroupEntry: {
             /** @example 019b2286-9fee-71de-9f64-154824d3aa4d */
             id: string;
@@ -5165,7 +5151,7 @@ export interface components {
              * @example null
              */
             product_traceability_group_uuid: string | null;
-            /** @description A warehouse location as stored, including soft-deleted locations. Timestamps are ISO 8601 with microseconds. */
+            /** @description The location, or null when its warehouse has been deleted */
             location: {
                 /**
                  * @description The sequential integer identifier of the location
@@ -5208,11 +5194,10 @@ export interface components {
                  */
                 warehouse_uuid: string;
                 /**
-                 * @description The type of the location
+                 * @description The type of the location, as stored. Locations are created as storage, in, out, scrap, adjustment_lost, adjustment_found, production_in or production_out, but the column is not constrained.
                  * @example storage
-                 * @enum {string}
                  */
-                location_type: "storage" | "in" | "out" | "scrap" | "adjustment_lost" | "adjustment_found" | "production_in" | "production_out";
+                location_type: string;
                 /**
                  * @description The location name, repeated under its legacy key
                  * @example A-01-02
@@ -5224,11 +5209,10 @@ export interface components {
                  */
                 name: string;
                 /**
-                 * @description The kind of storage, for storage locations
+                 * @description The kind of storage, as stored, for storage locations. Storage locations are created as area, bin_small, bin_medium, bin_large, bin_xlarge, pallet or shelf, but the column is not constrained.
                  * @example shelf
-                 * @enum {string|null}
                  */
-                storage_type: "area" | "bin_small" | "bin_medium" | "bin_large" | "bin_xlarge" | "pallet" | "shelf" | null;
+                storage_type: string | null;
                 /** @description The structured address of a storage location */
                 storage_address: {
                     /** @example A */
@@ -5245,7 +5229,7 @@ export interface components {
                      */
                     _version: string;
                 } | null;
-            };
+            } | null;
         };
         Channel: {
             /**
@@ -5267,7 +5251,7 @@ export interface components {
             /** @description An optional nickname for the channel */
             nickname: string | null;
             /**
-             * @description The account ID used to identify the channel on the external platform. Amazon and Walmart channels hold the literal `pending` from creation until their OAuth flow completes, then the Amazon selling partner ID or the Walmart seller ID. eBay and WooCommerce channels hold the nickname they were created with. Custom channels hold null. Not returned by the custom-channel create endpoint.
+             * @description The external platform account ID for the channel. Shows `pending` for Amazon and Walmart until authorized, the channel nickname for eBay and WooCommerce, or null for custom channels.
              * @example A2EUQ1WTGCTBG2
              */
             channel_account_id?: string | null;
@@ -5278,7 +5262,7 @@ export interface components {
              */
             connection_status: "active" | "unauthorized";
             /**
-             * @description The Amazon marketplace ID the channel connects to. Null for channels of every other type, and for an Amazon channel without connection data. Not returned by the custom-channel or Walmart-channel create endpoints.
+             * @description The Amazon marketplace ID the channel connects to. Null for non-Amazon channels or Amazon channels without connection data.
              * @example ATVPDKIKX0DER
              */
             country_id?: string | null;
@@ -5337,7 +5321,7 @@ export interface components {
              */
             title: string;
             /**
-             * @description The condition of the listed item, in Conveyr's listing condition vocabulary, mapped from the condition Amazon reports for the listing (not the inventory item condition vocabulary). Recorded for Amazon listings only; null for listings on every other channel type and for Amazon listings whose condition has not been recorded.
+             * @description The condition of the listed item on Amazon. Null for non-Amazon channels or Amazon listings without a recorded condition.
              * @example new
              * @enum {string|null}
              */
@@ -5349,13 +5333,13 @@ export interface components {
              * @example B01234567
              */
             channel_identifier: string;
-            /** @description The length of the item in millimetres. Deprecated for Amazon listings: read amazon.catalog_item. For Amazon listings, derived from the linked Amazon catalog item's package dimensions, falling back to its item dimensions; null when unlinked */
+            /** @description The length of the item in millimetres. Deprecated for Amazon listings; use `amazon.catalog_item` instead. */
             length_mm: number | null;
-            /** @description The width of the item in millimetres. Deprecated for Amazon listings: read amazon.catalog_item. For Amazon listings, derived from the linked Amazon catalog item's package dimensions, falling back to its item dimensions; null when unlinked */
+            /** @description The width of the item in millimetres. Deprecated for Amazon listings; use `amazon.catalog_item` instead. */
             width_mm: number | null;
-            /** @description The height of the item in millimetres. Deprecated for Amazon listings: read amazon.catalog_item. For Amazon listings, derived from the linked Amazon catalog item's package dimensions, falling back to its item dimensions; null when unlinked */
+            /** @description The height of the item in millimetres. Deprecated for Amazon listings; use `amazon.catalog_item` instead. */
             height_mm: number | null;
-            /** @description The weight of the item in grams. Deprecated for Amazon listings: read amazon.catalog_item. For Amazon listings, derived from the linked Amazon catalog item's package dimensions, falling back to its item dimensions; null when unlinked */
+            /** @description The weight of the item in grams. Deprecated for Amazon listings; use `amazon.catalog_item` instead. */
             weight_gm: number | null;
             /**
              * @description The current sync status of the listing
@@ -5363,9 +5347,9 @@ export interface components {
              * @enum {string}
              */
             status: "unsynced" | "submitted" | "checking" | "synced";
-            /** @description Any flags associated with the listing. Deprecated for Amazon listings: read amazon.catalog_item. For Amazon listings, ['hazmat'] when the linked Amazon catalog item is marked hazmat, otherwise []; [] when unlinked */
+            /** @description Flags associated with the listing, such as `hazmat`. Deprecated for Amazon listings; use `amazon.catalog_item` instead. */
             flags: unknown[] | null;
-            /** @description The identifiers associated with this listing. Deprecated for Amazon listings: read amazon.catalog_item. For Amazon listings, derived from the listing's FNSKU and the linked Amazon catalog item's ASIN and associated identifiers; id is null for these derived entries */
+            /** @description Identifiers associated with this listing, such as ASIN, FNSKU, or UPC. Deprecated for Amazon listings; use `amazon.catalog_item` instead. */
             identifiers: {
                 /** @example 1 */
                 id: number | null;
@@ -5374,12 +5358,12 @@ export interface components {
                 /** @example X000ABCDEF */
                 identifier: string;
                 /**
-                 * @description The kind of identifier. `ASIN` for the linked Amazon catalog item's ASIN, `FNSKU` for the listing's FNSKU, otherwise the identifier type Amazon reports for the catalog item's associated identifiers, passed through as Amazon returns it (e.g. `EAN`, `UPC`, `ISBN`, `JAN`).
+                 * @description The type of product identifier, such as `ASIN`, `FNSKU`, `EAN`, `UPC`, `ISBN`, or `JAN`.
                  * @example FNSKU
                  */
                 type: string;
             }[];
-            /** @description The images associated with this listing. Deprecated for Amazon listings: read amazon.catalog_item. For Amazon listings, one entry derived from the linked Amazon catalog item's main and thumbnail images when both are present, otherwise []; id is null for these derived entries */
+            /** @description Images associated with this listing. Deprecated for Amazon listings; use `amazon.catalog_item` instead. */
             images: {
                 /** @example 1 */
                 id: number | null;
@@ -5405,7 +5389,7 @@ export interface components {
             } | null;
             /** @description The date when seller listing details were last updated */
             seller_listing_details_updated_at: string | null;
-            /** @description The date when catalog details were last updated. Deprecated for Amazon listings: read amazon.catalog_item. For Amazon listings, the linked Amazon catalog item's last-updated date; null when unlinked or when the catalog item has not yet synced a snapshot */
+            /** @description When catalog details were last updated, or null if unavailable. Deprecated for Amazon listings; use `amazon.catalog_item` instead. */
             catalog_details_updated_at: string | null;
             /**
              * @description The type of the channel this listing belongs to
@@ -5496,7 +5480,7 @@ export interface components {
                 /** @description The listing's WFS enrolment as last checked. Every field is null when the listing has no stored Walmart details. */
                 wfs: {
                     /**
-                     * @description Whether the SKU is enrolled in WFS, as of `synced_at`: true when it was in the channel's WFS inventory at the last check, false when it was not, null when it has never been checked. Converting a listing to WFS does not change it until the next daily check.
+                     * @description Whether the SKU was enrolled in WFS as of the last daily check, or null if never checked. Newly converted listings update after the next daily check.
                      * @example true
                      */
                     enabled: boolean | null;
@@ -5506,7 +5490,7 @@ export interface components {
                      */
                     offer_id: string | null;
                     /**
-                     * @description When the channel's WFS enrolment was last checked successfully. The check runs daily for the whole channel, so this is the same for every SKU on it, not a per-SKU timestamp. Null when it has never been checked.
+                     * @description When the channel's WFS enrollment was last checked, or null if never checked. This daily check applies across the whole channel.
                      * @example 2026-10-15T02:35:12Z
                      */
                     synced_at: string | null;
@@ -5602,7 +5586,7 @@ export interface components {
             granularity: "day" | "week" | "month";
             /** @enum {string} */
             timezone: "UTC";
-            /** @description One series per currency observed in the range, ordered by currency code. Empty when nothing was observed. Currencies are never combined. */
+            /** @description Price series grouped by currency code and ordered alphabetically, or empty if no prices were observed. Currencies are never combined. */
             series: {
                 /**
                  * @description ISO 4217 currency code of every price in the series.
@@ -5689,7 +5673,7 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
-        /** @description The last Walmart inventory levels stored for one listing of the channel. Every listing of the channel has an entry, including listings with no stored level. WFS and ship-node levels come from separate Walmart reports with their own `synced_at`; they may describe the same units, so they must not be added together as separate stock. A stored level is the last one Walmart reported, kept until a later sync replaces it; it is not a guarantee of current stock, and listings Walmart has not reported have no level rather than zero. */
+        /** @description The most recently reported Walmart inventory levels for a channel listing. WFS and ship-node quantities are reported independently and should not be summed. */
         WalmartListingInventoryLevel: {
             /**
              * @description The ID of the listing
@@ -5798,7 +5782,7 @@ export interface components {
              */
             merchant_id: number;
             /**
-             * @description `draft` until Walmart accepts the order, then `submitted`. `rejected` when Walmart refused it (see `errors`); a rejected order can be submitted again. `closed` once every shipment is received, `cancelled` once Walmart cancels it.
+             * @description Current lifecycle status of the inbound order: `draft`, `submitted`, `rejected` (can be resubmitted), `closed`, or `cancelled`.
              * @example submitted
              * @enum {string}
              */
@@ -5820,7 +5804,7 @@ export interface components {
              *     ]
              */
             shipment_ids: string[];
-            /** @description Why Walmart rejected the order (`code`, `field`, `description`), or the last Walmart API failure (`code`, `message`, `details`). Cleared when Walmart accepts the order. Position-based rejection errors are dropped when an item is added or removed, because the positions no longer match; SKU-named errors stay until Walmart accepts the order. */
+            /** @description Rejection reasons or the latest Walmart error for the order. Cleared automatically once Walmart accepts the order. */
             errors: ({
                 /** @example ERR_EXT_DATA_0801001 */
                 code: string;
@@ -5897,7 +5881,7 @@ export interface components {
              */
             merchant_id: number;
             /**
-             * @description `draft` until Walmart accepts the order, then `submitted`. `rejected` when Walmart refused it (see `errors`); a rejected order can be submitted again. `closed` once every shipment is received, `cancelled` once Walmart cancels it.
+             * @description Current lifecycle status of the inbound order: `draft`, `submitted`, `rejected` (can be resubmitted), `closed`, or `cancelled`.
              * @example submitted
              * @enum {string}
              */
@@ -5919,7 +5903,7 @@ export interface components {
              *     ]
              */
             shipment_ids: string[];
-            /** @description Why Walmart rejected the order (`code`, `field`, `description`), or the last Walmart API failure (`code`, `message`, `details`). Cleared when Walmart accepts the order. Position-based rejection errors are dropped when an item is added or removed, because the positions no longer match; SKU-named errors stay until Walmart accepts the order. */
+            /** @description Rejection reasons or the latest Walmart error for the order. Cleared automatically once Walmart accepts the order. */
             errors: ({
                 /** @example ERR_EXT_DATA_0801001 */
                 code: string;
@@ -6012,12 +5996,12 @@ export interface components {
                 /** @description The SKU's WFS enrolment as last checked. Walmart accepts an inbound order only for enrolled SKUs. */
                 wfs: {
                     /**
-                     * @description Whether the SKU is enrolled in WFS, as of `synced_at`: true when it was in the channel's WFS inventory at the last check, false when it was not, null when it has never been checked or the SKU has no Walmart listing on the order's channel. Converting a listing to WFS does not change it until the next daily check.
+                     * @description Whether the SKU was enrolled in WFS as of the last daily check, or null if unchecked or unlinked. Newly converted listings update after the next daily check.
                      * @example true
                      */
                     enabled: boolean | null;
                     /**
-                     * @description When the channel's WFS enrolment was last checked successfully. The check runs daily for the whole channel, so this is the same for every SKU on it, not a per-SKU timestamp. Null when it has never been checked.
+                     * @description When the channel's WFS enrollment was last checked, or null if never checked. This daily check applies across the whole channel.
                      * @example 2026-10-15T02:35:12Z
                      */
                     synced_at: string | null;
@@ -6126,7 +6110,7 @@ export interface components {
                     booked_at: string | null;
                     /**
                      * Format: date-time
-                     * @description Informational: the end of Walmart's cancellation window — 24 hours after `terms_accepted_at` (when the charges were accepted) for Parcel, 1 hour for LTL and FTL. Null unless the booking is `live`. A cancellation after it is still sent; Walmart decides.
+                     * @description Estimated deadline for Walmart's cancellation window on live bookings (24 hours for Parcel, 1 hour for LTL/FTL). Null when the booking is not live.
                      * @example 2026-09-30T15:02:11Z
                      */
                     cancel_by: string | null;
@@ -6164,7 +6148,7 @@ export interface components {
                 /** Format: uuid */
                 event_uuid: string;
                 /**
-                 * @description What happened, e.g. `drafted`, `item_added`, `submitted`, `rejected`, `api_error_occurred`, `api_recovery_succeeded`, `shipment_allocated`, `shipment_status_changed`, `tracking_submitted`, `tracking_rejected`, `shipment_quantities_updated`, `shipment_quantities_rejected`, `cancellation_requested`, `cancellation_rejected`, `carrier_booked`, `inventory_transfer_service_chosen`, `preview_fetched`, `pickup_observed`, `closed` or `cancelled`
+                 * @description The type of lifecycle event recorded for the inbound order, such as `drafted`, `submitted`, `shipment_allocated`, `carrier_booked`, `closed`, or `cancelled`.
                  * @example submitted
                  */
                 event_type: string;
@@ -6178,14 +6162,14 @@ export interface components {
                  * @example SHP-8812
                  */
                 shipment_id: string | null;
-                /** @description What the entry recorded. Only `preview_fetched` entries carry details: the order's SKUs that were previewed with item labelling, and the destinations Walmart previewed. Every other entry is null. */
+                /** @description Additional event details for `preview_fetched` entries, including previewed SKUs and Walmart destinations. Null for all other event types. */
                 details: {
                     /** @description The order's SKUs that were previewed with item labelling */
                     item_labeling_skus: string[];
                     /** @description The destinations Walmart previewed for the order */
                     destinations: {
                         /**
-                         * @description The kind of preview, mapped from Walmart's preview type: `inbound` is `inventory_transfer_service`, `selfMirroring` is `self_distribution`, `wfs` is `wfs`, and any other value is `unknown` (Walmart's own value stays in `walmart_type`)
+                         * @description Normalized destination distribution type: `inventory_transfer_service`, `self_distribution`, `wfs`, or `unknown` if unrecognized.
                          * @example inventory_transfer_service
                          * @enum {string}
                          */
@@ -6233,7 +6217,7 @@ export interface components {
         };
         /** @description Another request or background job is updating this inbound order; retry shortly */
         WfsInboundOrderBusy: unknown;
-        /** @description The call to Walmart failed or its answer could not be read; refresh the shipment to learn whether Walmart applied the change, and the failure is recorded on the order's timeline as `api_error_occurred` except on the third consecutive failure, which records nothing */
+        /** @description The request to Walmart failed or returned an unreadable response. Refresh the shipment to check whether Walmart applied the change. */
         WfsCarrierCommandFailed: unknown;
         /** @description A rate quote Walmart returned for a shipment. */
         WfsRateQuote: {
@@ -6354,7 +6338,7 @@ export interface components {
              */
             status: "Open" | "Invoiced" | "Voided";
             /**
-             * @description The category of the charge. An open set of values; those the server currently writes are `ItemStorage`, `InboundShipment`, `OutboundShipment`, `Order`, `ProductionBatch`, `Adjustment`, `Service` and `UnsellableItemFixed`.
+             * @description The category describing what generated the charge, such as storage, shipments, orders, production batches, adjustments, or services.
              * @example OutboundShipment
              */
             category: string;
@@ -6618,11 +6602,8 @@ export interface components {
                 product_uuid: string;
                 /** @description The identifier value */
                 identifier: string;
-                /**
-                 * @description The type of identifier
-                 * @enum {string}
-                 */
-                identifier_type: "ASIN" | "EAN" | "UPC" | "FNSKU" | "GTIN" | "CUSTOM";
+                /** @description The kind of product identifier, such as ASIN, EAN, UPC, FNSKU, GTIN, ISBN or CUSTOM. Other values are possible. */
+                identifier_type: string;
                 /**
                  * Format: date-time
                  * @description The ISO 8601 datetime when the identifier was created
@@ -6662,7 +6643,7 @@ export interface components {
         InvalidNarrationHeader: unknown;
         /**
          * DimensionsInput
-         * @description The measurements of the product, written as a single field. All three measurements and the unit must be sent together; sending `null` clears all three. Each measurement must convert to between 1 and 500000 millimetres, and is rounded to the nearest millimetre when stored.
+         * @description Product length, width, height, and unit provided together, or null to clear all dimensions. Each measurement must fall between 1 and 500,000 millimetres.
          */
         DimensionsInput: {
             /**
@@ -6688,7 +6669,7 @@ export interface components {
         } | null;
         /**
          * WeightInput
-         * @description The weight of the product, written as a single field. The value and the unit must be sent together; sending `null` clears the weight. The value must convert to between 1 and 500000 grams, and is rounded to the nearest gram when stored.
+         * @description Product weight value and unit provided together, or null to clear the weight. The weight must fall between 1 and 500,000 grams.
          */
         WeightInput: {
             /**
@@ -6753,7 +6734,7 @@ export interface components {
              */
             merchant_uuid: string;
             /**
-             * @description How the match was found. `shared_identifier`: the supplier item and the catalog item carry the same barcode identifier. `attribute_comparison`: historical provenance; an earlier attribute-based comparison of the supplier item with the catalog item produced the match. Stored matches keep this method and remain available for review and decisions. `recommendation`: the match records a decision on a saved recommendation or was published by the former recommendation workflow.
+             * @description How the match was found, such as by a shared barcode identifier, attribute comparison, or a saved recommendation.
              * @example attribute_comparison
              * @enum {string}
              */
@@ -6794,7 +6775,7 @@ export interface components {
             decided_by_user_uuid: string | null;
             /**
              * Format: uuid
-             * @description What the match was made from. For a `recommendation` match, the match recommendation request, readable at `/api/sourcing/amazon/match-recommendations/{uuid}`. Null for every other method.
+             * @description Identifier of the recommendation request that produced this match, or null if the match was found by another method.
              * @example null
              */
             matching_source_reference_uuid: string | null;
@@ -6932,14 +6913,14 @@ export interface components {
                 term: string;
                 /** @description The number of results Amazon reported for the first search run. */
                 number_of_results: number | null;
-                /** @description Every catalogue search of the request, in the order planned. Searches of one round run together and their results are merged before the model assesses them. Empty for a request searched before queries were recorded. */
+                /** @description Amazon catalogue searches planned and run for this request, in order. Empty for older requests where queries were not recorded. */
                 queries: {
                     round: number;
                     /** @enum {string} */
                     term_type: "gtin" | "isbn" | "keywords";
                     term: string;
                     /**
-                     * @description `identifier`: the supplier item's own identifier. `model`: keywords the model wrote. `description`: the supplier item's whole description, searched when the model wrote no usable query.
+                     * @description Where the search query came from: the supplier item's barcode identifier, AI-generated keywords, or the item's full description.
                      * @enum {string}
                      */
                     source: "identifier" | "model" | "description";
@@ -6974,7 +6955,7 @@ export interface components {
                 observed_at: string;
                 /** @description Hex digest of the copied matching snapshot. */
                 matching_digest: string;
-                /** @description The candidate's matching snapshot as observed by this request's search: asin, summary, attributes, product_types, relationships, and datasets_observed_at giving when each dataset was last observed. A dataset the search did not return keeps its earlier value and time. */
+                /** @description Product details observed for this candidate during the search, including its ASIN, summary, attributes, product types, relationships, and observation timestamps. */
                 evidence: Record<string, never>;
                 /**
                  * Format: uri
@@ -7006,7 +6987,7 @@ export interface components {
                 /** Format: uuid */
                 amazon_catalog_item_uuid: string;
                 /**
-                 * @description `evidence_unavailable`: the search could not project the candidate's evidence. `input_limit`: the candidate did not fit the model's input. `not_assessed`: the model's answer gave no usable assessment of it.
+                 * @description Why the candidate was excluded from assessment: missing product details, input size limits, or no usable evaluation returned.
                  * @enum {string}
                  */
                 reason: "evidence_unavailable" | "input_limit" | "not_assessed";
@@ -7060,7 +7041,7 @@ export interface components {
             model_attempts: number;
             input_tokens: number | null;
             output_tokens: number | null;
-            /** @description Why a request finished without a full result, e.g. `{"reason": "unknown_candidate", "asin": "B0...", "model_output_base64": "..."}`. A rejected model answer is kept as the base64 encoding of its exact bytes, since it may not be valid UTF-8 text; `asin` is null when the answer named one that is not storable text. */
+            /** @description Diagnostic details explaining why a request finished without a complete result, including any rejected output. */
             diagnostics: Record<string, never> | null;
             /** Format: date-time */
             completed_at: string | null;
@@ -7111,7 +7092,7 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        /** @description Editable volume, component cost overrides and per-sale fees for one composition, Amazon channel and fulfilment method. `effective_volume` uses your entered volume when present, otherwise an available automatic estimate. `volume_estimate` is available alongside a manual volume, and `rank_observation` can be available independently of an estimate. Unset manual volume and component cost overrides are null, and fees default to an empty list. Each component's cost is an optional override of its supplier cost. */
+        /** @description Editable volume, component cost overrides, and per-sale fees for a composition on an Amazon channel and fulfilment method. Also includes automatic volume estimates and sales rank when available. */
         AmazonChannelOpportunityInputs: {
             /** Format: uuid */
             amazon_sourcing_composition_uuid: string;
@@ -7129,7 +7110,7 @@ export interface components {
                 currency: string;
             };
             volume_estimate: components["schemas"]["AmazonSalesVolumeEstimate"];
-            /** @description Catalogue sales rank observed in the last 30 UTC dates, including today. When an automatic estimate is available, this is the rank behind it. Otherwise the API uses a known variation family's rank when available, then the composition ASIN's own rank. Within a single observation, display-group ranks take precedence over classification ranks, then the API uses category ID order. Null means no rank is available. */
+            /** @description Amazon catalogue sales rank observed within the last 30 days, or null when no rank is available. Matches the rank used for the automatic volume estimate when present. */
             rank_observation: {
                 /** @description The ASIN on which Amazon reported the rank. */
                 asin: string;
@@ -7338,11 +7319,10 @@ export interface components {
                 /** @description The identifier value */
                 identifier: string;
                 /**
-                 * @description The type of identifier
+                 * @description The type of identifier, as stored. Usually one of ASIN, EAN, UPC, FNSKU, GTIN or CUSTOM, but the column is not constrained, so other values can appear.
                  * @example ASIN
-                 * @enum {string}
                  */
-                identifier_type: "ASIN" | "EAN" | "UPC" | "FNSKU" | "GTIN" | "CUSTOM";
+                identifier_type: string;
                 /**
                  * Format: date-time
                  * @description The ISO 8601 datetime when the identifier was created
@@ -8640,30 +8620,30 @@ export interface components {
                 severity: string;
             }[] | null;
         };
-        /** @description One order to import, usually a mapped spreadsheet row. Other properties are ignored. A customer name and a country are required: send `name`, `first_name` or `last_name` (any combination), and `country_code` or a `country` name. The address is stored as the customer's default, billing and shipping address. Its required fields, state/province codes and postal code format depend on the country (server-checked). */
+        /** @description A single order to import, typically mapped from an uploaded spreadsheet row. Must include a customer name, country, address details, and at least one item. */
         MappedUploadOrder: {
             /**
-             * @description The customer's full name. Used for the customer and the address. When it is left out, `first_name` and `last_name` are joined with a space instead. If sent, it must be a non-empty string, even when `first_name` or `last_name` are sent too.
+             * @description The customer's full name, used for both the customer profile and shipping address. If omitted, `first_name` and `last_name` are combined instead.
              * @example Jane Doe
              */
             name?: string;
             /**
-             * @description The customer's first name. Only used when `name` is left out. If sent, it must be a non-empty string.
+             * @description The customer's first name, used when `name` is not provided.
              * @example Jane
              */
             first_name?: string;
             /**
-             * @description The customer's last name. Only used when `name` is left out. If sent, it must be a non-empty string.
+             * @description The customer's last name, used when `name` is not provided.
              * @example Doe
              */
             last_name?: string;
             /**
-             * @description The customer's email address, checked with Laravel's RFC email validation (server-checked), which accepts some addresses stricter `email` validators reject, such as a local part longer than 64 characters. An order whose email matches an existing customer of the channel is attached to that customer, whose name is not changed. Can be left out, but not null or empty.
+             * @description The customer's email address. If it matches an existing customer on the channel, the order is linked to that customer.
              * @example jane.doe@example.com
              */
             email?: string;
             /**
-             * @description The phone number stored on the address. A non-zero number or `true` is converted to a string first; `0` and `false` are rejected. Null, an empty string or leaving it out stores no phone number. There is no length limit.
+             * @description Optional phone number stored on the customer's shipping address.
              * @example +1 555 0100
              */
             phone?: string | number | true | null;
@@ -8678,12 +8658,12 @@ export interface components {
              */
             is_residential?: boolean | (0 | 1) | ("0" | "1");
             /**
-             * @description The order reference, also stored as the channel order ID. A number or boolean is converted to a string, so `1001` is stored as `"1001"`, `0` as `"0"`, `true` as `"1"` and `false` as an empty string. Null, an empty string or leaving it out is rejected. An order with this reference must not already exist on the channel (server-checked). A deleted order is not checked: the upload updates it and it stays deleted. Uploaded orders sharing a reference are imported into one order: each later one replaces the details and adds its lines, and a line for a SKU already on the order replaces that line's quantity.
+             * @description Unique order reference number for the sales channel. Multiple uploaded rows with the same reference are combined into one order.
              * @example ORD-1001
              */
             order_id: string | number | boolean;
             /**
-             * @description When the order was placed. Accepts any date PHP can parse that is not relative, such as `2026-10-30`, `2026-10-30T14:02:07-05:00`, `10/30/2026` (month first) or `Oct 30, 2026` (server-checked); relative dates like `tomorrow` are rejected. Times are converted to UTC, and a date without a time is midnight UTC. Leaving it out uses the time of the upload; null or an empty string is rejected.
+             * @description The date and time when the order was placed, converted to UTC. Defaults to the upload time if omitted.
              * @example 2026-10-30
              */
             order_date?: string;
@@ -8718,12 +8698,12 @@ export interface components {
              */
             city: string;
             /**
-             * @description The state or province. For countries whose addresses use one, a value must be its subdivision code, e.g. `TX` rather than `Texas`, and some of them, such as the US, require it (server-checked). For other countries any value is stored as sent. Null, an empty string or leaving it out stores none where it is optional.
+             * @description The state or province subdivision code, such as `TX`, when used by the destination country.
              * @example TX
              */
             state_province?: string | null;
             /**
-             * @description The English name of the country, exactly as in the CLDR country list, e.g. `United States` (server-checked). Used to set `country_code` when that is null, empty or left out. If sent, it must be a valid name even when `country_code` is sent too, but `country_code` then wins.
+             * @description The English name of the destination country, such as `United States`. Used to determine `country_code` when `country_code` is omitted.
              * @example United States
              */
             country?: string;
@@ -8733,11 +8713,11 @@ export interface components {
              */
             country_code?: string | null;
             /**
-             * @description The postal code. A non-zero number or `true` is converted to a string first, so `78701` is stored as `"78701"`; `0` is rejected. Required for every country, including those without postal codes. When the country has a postal code format, the whole value must match it, case-insensitively (server-checked).
+             * @description The destination postal or ZIP code, validated against the country's format when applicable.
              * @example 78701
              */
             postal_code: string | number | true;
-            /** @description The lines of the order. Empty entries (`null`, `false`, `0`, `""`, `"0"`, `[]` or `{}`) are dropped before validation, and at least one line must remain. An object keyed by line works like an array, and its keys are used in the error paths, e.g. `orders.0.items.first.quantity`. */
+            /** @description The line items included in the uploaded order. At least one non-empty item is required. */
             items: (components["schemas"]["MappedUploadOrderItem"] | null | (false | 0 | "" | "0") | unknown[] | Record<string, never>)[] | {
                 [key: string]: components["schemas"]["MappedUploadOrderItem"] | null | (false | 0 | "" | "0") | unknown[] | Record<string, never>;
             };
@@ -9083,7 +9063,7 @@ export interface components {
         /** @description A tracking number recorded against the order. Timestamps are ISO 8601 with microseconds. */
         OrderTrackingNumber: {
             /**
-             * @description The tracking status, derived from the timestamps: `failure` when `failed_at` is set, otherwise `returned`, `delivered` or `transit` for the first of `returned_at`, `delivered_at` and `transit_at` that is set, otherwise `unknown`. A stored tracking number is never `pending`.
+             * @description The current shipment tracking status, such as `transit`, `delivered`, `returned`, `failure`, or `unknown`.
              * @example transit
              * @enum {string}
              */
@@ -9253,20 +9233,20 @@ export interface components {
              */
             attachable_type: "order" | "package";
         };
-        /** @description A line of an uploaded order. Other properties are ignored. Lines with the same SKU in one order become one order item with the quantity of the last of them. */
+        /** @description A single line item in an uploaded order. Duplicate SKUs within the same order are merged into one line using the last quantity provided. */
         MappedUploadOrderItem: {
             /**
-             * @description The merchant SKU of the item. A non-zero number or `true` is converted to a string first, so `12345` matches the SKU `"12345"`; `0` is rejected. When the merchant has no item with this SKU, `title` is required and a new item and channel listing are created. A new SKU longer than 255 characters fails the request with a 500.
+             * @description The merchant's SKU for the ordered item. If the SKU does not exist yet, a new inventory item and channel listing are created using `title`.
              * @example MUG-BLUE-12
              */
             merchant_sku: string | number | true;
             /**
-             * @description How many of the item were ordered. A whole-number string such as `"4"` is accepted and stored as an integer, and `true` is stored as 1. A quantity above 2147483647 fails the request with a 500.
+             * @description The number of units ordered for this item.
              * @example 2
              */
             quantity: number | string | true;
             /**
-             * @description The title of the item. Required when the merchant has no item with this SKU (server-checked). Only used when the upload creates a new listing for the SKU on the channel, and for the new item when one is created.
+             * @description The product title for the item. Required when importing a SKU that does not yet exist in the merchant's catalog.
              * @example Blue mug, 12oz
              */
             title?: string;
@@ -9679,7 +9659,7 @@ export interface components {
             amount: string;
             currency: string;
         } | null;
-        /** @description Automatic monthly sales estimate, or null when unavailable. Estimates cover products in New condition across the marketplace. For a variation, an estimate may use an equal share of the product family’s estimated sales. A seller’s own sales may differ. */
+        /** @description Estimated monthly marketplace sales for the product in New condition, or null when unavailable. For variations, this may reflect an equal share of the product family's estimated sales. */
         AmazonSalesVolumeEstimate: {
             volume: number;
             /** @enum {string} */
@@ -9931,13 +9911,13 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search-language filters. Membership uses field:[JSON values], with at most 100 string or numeric values, e.g. productLink.product_id:[123,456]. Empty lists match nothing. Malformed clauses are silently omitted. Existing field permissions, types and AND/OR grouping apply. Also supported by GET /channels/listings. Listing pagination still applies; follow every page to retrieve all linked listings.
+                 * @description Search filter expressions supporting AND/OR grouping and list membership with up to 100 values per field, such as `productLink.product_id:[123,456]`.
                  * @example productLink.product_id:[123,456]
                  */
                 q?: string;
                 page?: number;
                 per_page?: number;
-                /** @description Sort the results. Key every sort by position, or every sort by a name that is not a whole number; mixing the two is not supported. Example: `sorts[0][field]=created_at&sorts[0][direction]=desc&sorts[0][order]=1` or `sorts[primary][field]=created_at&sorts[primary][direction]=desc&sorts[primary][order]=1` */
+                /** @description Sort criteria specifying field, direction, and order, keyed consistently by numeric index or by name. */
                 sorts?: {
                     /**
                      * @description The field to sort by
@@ -11816,7 +11796,7 @@ export interface operations {
                 };
             };
             401: components["schemas"]["Unauthorized"];
-            /** @description The marketplace, image, limit, or minimum similarity is invalid. A file that is not a JPEG or PNG, or is larger than 10 MB, is rejected. `message` is the first error. */
+            /** @description The request parameters or uploaded image are invalid. Images must be JPEG or PNG files up to 10 MB. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -14167,7 +14147,7 @@ export interface operations {
                              */
                             spec_required: string[];
                             /**
-                             * @description Walmart's content standards (`productName`, `shortDescription`, `mainImageUrl`, `keyFeatures`) the product type has; Walmart's ingestion refuses a content change without them although the spec does not mark them required
+                             * @description Walmart content standard fields required by Walmart when updating content for this product type, such as `productName`, `shortDescription`, `mainImageUrl`, and `keyFeatures`.
                              * @example [
                              *       "productName",
                              *       "shortDescription",
@@ -14629,7 +14609,7 @@ export interface operations {
                      * @example 19.99
                      */
                     price: number | string;
-                    country_of_origin_assembly: (("AF" | "AX" | "AL" | "DZ" | "AS" | "AD" | "AO" | "AI" | "AQ" | "AG" | "AR" | "AM" | "AW" | "AC" | "AU" | "AT" | "AZ" | "BS" | "BH" | "BD" | "BB" | "BY" | "BE" | "BZ" | "BJ" | "BM" | "BT" | "BO" | "BA" | "BW" | "BV" | "BR" | "IO" | "VG" | "BN" | "BG" | "BF" | "BI" | "KH" | "CM" | "CA" | "IC" | "CV" | "BQ" | "KY" | "CF" | "EA" | "TD" | "CL" | "CN" | "CX" | "CP" | "CC" | "CO" | "KM" | "CG" | "CD" | "CK" | "CR" | "CI" | "HR" | "CU" | "CW" | "CY" | "CZ" | "DK" | "DG" | "DJ" | "DM" | "DO" | "EC" | "EG" | "SV" | "GQ" | "ER" | "EE" | "SZ" | "ET" | "FK" | "FO" | "FJ" | "FI" | "FR" | "GF" | "PF" | "TF" | "GA" | "GM" | "GE" | "DE" | "GH" | "GI" | "GR" | "GL" | "GD" | "GP" | "GU" | "GT" | "GG" | "GN" | "GW" | "GY" | "HT" | "HM" | "HN" | "HK" | "HU" | "IS" | "IN" | "ID" | "IR" | "IQ" | "IE" | "IM" | "IL" | "IT" | "JM" | "JP" | "JE" | "JO" | "KZ" | "KE" | "KI" | "XK" | "KW" | "KG" | "LA" | "LV" | "LB" | "LS" | "LR" | "LY" | "LI" | "LT" | "LU" | "MO" | "MG" | "MW" | "MY" | "MV" | "ML" | "MT" | "MH" | "MQ" | "MR" | "MU" | "YT" | "MX" | "FM" | "MD" | "MC" | "MN" | "ME" | "MS" | "MA" | "MZ" | "MM" | "NA" | "NR" | "NP" | "NL" | "NC" | "NZ" | "NI" | "NE" | "NG" | "NU" | "NF" | "KP" | "MK" | "MP" | "NO" | "OM" | "PK" | "PW" | "PS" | "PA" | "PG" | "PY" | "PE" | "PH" | "PN" | "PL" | "PT" | "PR" | "QA" | "RE" | "RO" | "RU" | "RW" | "WS" | "SM" | "ST" | "SA" | "SN" | "RS" | "SC" | "SL" | "SG" | "SX" | "SK" | "SI" | "SB" | "SO" | "ZA" | "GS" | "KR" | "SS" | "ES" | "LK" | "BL" | "SH" | "KN" | "LC" | "MF" | "PM" | "VC" | "SD" | "SR" | "SJ" | "SE" | "CH" | "SY" | "TW" | "TJ" | "TZ" | "TH" | "TL" | "TG" | "TK" | "TO" | "TT" | "TA" | "TN" | "TR" | "TM" | "TC" | "TV" | "UM" | "VI" | "UG" | "UA" | "AE" | "GB" | "US" | "UY" | "UZ" | "VU" | "VA" | "VE" | "VN" | "WF" | "EH" | "YE" | "ZM" | "ZW") | string)[];
+                    country_of_origin_assembly: (("AF" | "AX" | "AL" | "DZ" | "AS" | "AD" | "AO" | "AI" | "AQ" | "AG" | "AR" | "AM" | "AW" | "AU" | "AT" | "AZ" | "BS" | "BH" | "BD" | "BB" | "BY" | "BE" | "BZ" | "BJ" | "BM" | "BT" | "BO" | "BA" | "BW" | "BV" | "BR" | "IO" | "VG" | "BN" | "BG" | "BF" | "BI" | "KH" | "CM" | "CA" | "CV" | "BQ" | "KY" | "CF" | "TD" | "CL" | "CN" | "CX" | "CC" | "CO" | "KM" | "CG" | "CD" | "CK" | "CR" | "CI" | "HR" | "CU" | "CW" | "CY" | "CZ" | "DK" | "DJ" | "DM" | "DO" | "EC" | "EG" | "SV" | "GQ" | "ER" | "EE" | "SZ" | "ET" | "FK" | "FO" | "FJ" | "FI" | "FR" | "GF" | "PF" | "TF" | "GA" | "GM" | "GE" | "DE" | "GH" | "GI" | "GR" | "GL" | "GD" | "GP" | "GU" | "GT" | "GG" | "GN" | "GW" | "GY" | "HT" | "HM" | "HN" | "HK" | "HU" | "IS" | "IN" | "ID" | "IR" | "IQ" | "IE" | "IM" | "IL" | "IT" | "JM" | "JP" | "JE" | "JO" | "KZ" | "KE" | "KI" | "XK" | "KW" | "KG" | "LA" | "LV" | "LB" | "LS" | "LR" | "LY" | "LI" | "LT" | "LU" | "MO" | "MG" | "MW" | "MY" | "MV" | "ML" | "MT" | "MH" | "MQ" | "MR" | "MU" | "YT" | "MX" | "FM" | "MD" | "MC" | "MN" | "ME" | "MS" | "MA" | "MZ" | "MM" | "NA" | "NR" | "NP" | "NL" | "NC" | "NZ" | "NI" | "NE" | "NG" | "NU" | "NF" | "KP" | "MK" | "MP" | "NO" | "OM" | "PK" | "PW" | "PS" | "PA" | "PG" | "PY" | "PE" | "PH" | "PN" | "PL" | "PT" | "PR" | "QA" | "RE" | "RO" | "RU" | "RW" | "WS" | "SM" | "ST" | "SA" | "SN" | "RS" | "SC" | "SL" | "SG" | "SX" | "SK" | "SI" | "SB" | "SO" | "ZA" | "GS" | "KR" | "SS" | "ES" | "LK" | "BL" | "SH" | "KN" | "LC" | "MF" | "PM" | "VC" | "SD" | "SR" | "SJ" | "SE" | "CH" | "SY" | "TW" | "TJ" | "TZ" | "TH" | "TL" | "TG" | "TK" | "TO" | "TT" | "TN" | "TR" | "TM" | "TC" | "TV" | "UM" | "VI" | "UG" | "UA" | "AE" | "GB" | "US" | "UY" | "UZ" | "VU" | "VA" | "VE" | "VN" | "WF" | "EH" | "YE" | "ZM" | "ZW") | string)[];
                     battery_technology_type: ("Mercury" | "Carbon Zinc" | "Lead Acid (Non-Spillable)" | "Alkaline" | "Does Not Contain a Battery" | "Lithium Primary (Lithium Metal)" | "Nickel Cadmium" | "Lithium Ion" | "Nickel Metal Hydride" | "Lead Acid" | "Silver" | "Magnesium") | string;
                     electronics_indicator: boolean | number | string;
                     /**
@@ -14639,7 +14619,7 @@ export interface operations {
                     chemical_aerosol_pesticide?: false | 0 | string;
                     /** @description Walmart's state restriction value. Defaults to `None`. */
                     state_restrictions_text?: string | null;
-                    /** @description Packaged sellable unit, mapped to TradeItem.each.eachWidth/eachHeight/eachDepth/eachWeight. Inches and pounds, at most four decimal places. GTINs are placed only in Orderable.productIdentifiers. */
+                    /** @description Packaged sellable unit dimensions and weight in inches and pounds, with up to four decimal places. */
                     each: {
                         /** @description Above 0 and at most 999999999, with at most four decimals */
                         width_in: number | string;
@@ -14651,7 +14631,7 @@ export interface operations {
                         weight_lb: number | string;
                     };
                     /**
-                     * @description Attributes placed exactly in SupplierItem[0].Visible[live product type]. Must meet visible_schema from the WFS requirements endpoint. No maintenance content standards are added. Unknown fields are rejected, never stripped. For Battle Ropes this release requires productName, brand, isProp65WarningRequired, mainImageUrl, netContent and condition (New). isProp65WarningRequired=Yes requires prop65WarningText.
+                     * @description Product-type display attributes matching `visible_schema` from the WFS requirements endpoint. Unknown attributes are rejected.
                      * @example {
                      *       "productName": "Tapout 40ft Battle Rope",
                      *       "brand": "Tapout",
@@ -14683,7 +14663,7 @@ export interface operations {
                     is_aerosol?: boolean | number | string;
                     /** @description Maps to Orderable.isPesticide as Yes/No. Yes triggers the conditional compliance requirements in orderable_schema. */
                     is_pesticide?: boolean | number | string;
-                    /** @description Additional attributes placed in SupplierItem[0].Orderable, preserving Walmart field names and JSON types. Must meet orderable_schema, including conditional requirements for hazards and batteries: labelImage, safetyDataSheet, numberOfHazardousComponents, hasBatteries, batterySize, lithiumIonBatteries, lithiumMetalBatteries, required_storage_condition and pesticide_type when applicable. sku, productIdentifiers, price, stateRestrictions, electronicsIndicator, batteryTechnologyType, isChemical, isAerosol, isPesticide and endDate are managed by the listing or top-level request fields and cannot be supplied here. Unsupported attributes are rejected. */
+                    /** @description Additional Walmart orderable attributes matching `orderable_schema`, such as hazard and battery details. Managed listing fields and unsupported attributes are rejected. */
                     orderable?: {
                         /** @description Managed by the listing or the top-level fields; only an empty value is accepted */
                         sku?: null | string | unknown[];
@@ -15142,7 +15122,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No merchant is narrated, the body failed validation, or the channel already has an inbound order with this `inbound_order_id` */
+            /** @description No merchant is narrated, the body failed validation, the channel already has an inbound order with this `inbound_order_id`, or two items share a sku */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -15156,6 +15136,8 @@ export interface operations {
                         errors: {
                             [key: string]: string[];
                         };
+                    } | {
+                        message: string;
                     } | {
                         message: string;
                     };
@@ -15788,7 +15770,7 @@ export interface operations {
                             /** @description Every destination Walmart proposed, for each way of shipping */
                             destinations: {
                                 /**
-                                 * @description `inventory_transfer_service` when the units go to a transfer station under ITS (Walmart's `inbound`), `self_distribution` when they go straight to fulfilment centres (Walmart's `selfMirroring`), `wfs` for Walmart's `wfs` single-destination/self-distribution preview (the only type seen live so far), `unknown` for a preview type Walmart added that is not mapped yet (see `walmart_type`)
+                                 * @description Normalized destination distribution type: `inventory_transfer_service` for ITS transfer stations, `self_distribution` or `wfs` for fulfillment centers, or `unknown` for unmapped Walmart types.
                                  * @example wfs
                                  * @enum {string}
                                  */
@@ -15840,7 +15822,7 @@ export interface operations {
                                     item_qty: number;
                                 }[];
                             }[];
-                            /** @description The projected ITS fees, one entry per ITS destination that carries a charge. Empty when Walmart projected none. The ITS fee shape is unverified live: no fee field has come back from Walmart yet (the gate account looks ITS-ineligible), so this follows Walmart's reference documentation. */
+                            /** @description Projected Inventory Transfer Service (ITS) fees for destinations that carry a charge, or empty if none apply. */
                             its_fees: {
                                 /** @example 4093 */
                                 ship_node: string | null;
@@ -16015,7 +15997,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The order, queued for submission in the background and still `draft` or `rejected`; poll it to see it become `submitted` (with its shipments) or `rejected` (with `errors`), and submitting again while a submission is queued queues nothing more */
+            /** @description The order has been queued for submission to Walmart. Poll the order to check whether it becomes `submitted` or `rejected`. */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -16142,7 +16124,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The order after Walmart's answer, recorded on its timeline rather than returned as an error: `cancellation_requested` (with `cancellation_requested_at` set) when Walmart accepted, `cancellation_rejected` when it refused, or `api_error_occurred` when the call failed; the order becomes `cancelled` only once Walmart reports it cancelled */
+            /** @description The updated order with Walmart's cancellation response recorded on its timeline. The order status changes to `cancelled` only once Walmart confirms cancellation. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -16271,7 +16253,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description The new unit quantity for each SKU to change, keyed by SKU; a JSON list is read as a map keyed by position. Every SKU must already be on the shipment, each quantity is 0 (which removes the SKU) or between 1 and the SKU's current `requested_qty` plus 6, and at least one SKU on the shipment must stay above 0.
+                     * @description Map of existing shipment SKUs to their updated unit quantities, where `0` removes a SKU and at least one SKU must remain positive. Quantities cannot exceed the current requested quantity plus 6.
                      * @example {
                      *       "SKU-1": 96
                      *     }
@@ -16366,7 +16348,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No merchant is narrated, the body failed validation, a quantity is above what Walmart allows, every SKU would be 0, the shipment cannot take the change (the order is not submitted, the shipment is already being received or finished, or a SKU is not on it), or Walmart refused it */
+            /** @description The quantity update failed validation, the shipment cannot be modified in its current state, or Walmart refused the change. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -16553,7 +16535,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The call to Walmart failed or its answer could not be read; refresh the shipment to learn whether Walmart applied the change, and the failure is recorded on the order's timeline as `api_error_occurred` except on the third consecutive failure, which records nothing */
+            /** @description The request to Walmart failed or returned an unreadable response. Refresh the shipment to check whether Walmart applied the change. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -16679,7 +16661,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No merchant is narrated, or the body failed validation */
+            /** @description No merchant is narrated, or the body failed validation (including a load count that is not an integer, such as true) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17039,7 +17021,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No merchant is narrated, the body failed validation, or Walmart did not return a quote (a refusal and a failed call look the same) */
+            /** @description The request failed validation, no merchant is selected, or Walmart did not return a rate quote. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17144,7 +17126,7 @@ export interface operations {
                         /** @example 5550100 */
                         phone: string;
                         /**
-                         * @description An email address of at most 255 characters once trimmed: a quoted local part such as `"Ada Lovelace"` may hold any characters except `"` and line breaks, and otherwise the address has no whitespace, second `@` or line break inside it. The server applies full RFC email validation, so a schema-valid address can still be refused with 422.
+                         * @description Contact email address for the shipper, up to 255 characters. Must be a valid RFC email address.
                          * @example ada@example.com
                          */
                         email: string;
@@ -17171,7 +17153,7 @@ export interface operations {
                         /** @example Main warehouse */
                         location_name?: string | null;
                     } | null | string;
-                    /** @description The location's opening hours, at most one entry per day, as `HH:MM:SS`; Walmart refuses an LTL or FTL booking without at least three days that include every preferred pickup date (for FTL, every day from `schedule.min_pickup_at` to `schedule.max_pickup_at`) */
+                    /** @description Opening hours for the pickup location (`HH:MM:SS`), with at most one entry per day. LTL and FTL bookings require at least three days covering all preferred pickup dates. */
                     operation_hours?: {
                         /**
                          * @description The day of the week, as Walmart defines it
@@ -17332,7 +17314,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No merchant is narrated, the body failed validation, the rate quote is already booked, the shipment cannot be booked (the order is not submitted, the shipment is finished, or it already has a live or unconfirmed booking), or Walmart refused the booking */
+            /** @description The booking request failed validation, the shipment or quote is not eligible for booking, or Walmart refused the booking. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17367,7 +17349,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The call to Walmart failed or its answer could not be read; refresh the shipment to learn whether Walmart applied the change, and the failure is recorded on the order's timeline as `api_error_occurred` except on the third consecutive failure, which records nothing */
+            /** @description The request to Walmart failed or returned an unreadable response. Refresh the shipment to check whether Walmart applied the change. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -17510,7 +17492,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The call to Walmart failed or its answer could not be read; refresh the shipment to learn whether Walmart applied the change, and the failure is recorded on the order's timeline as `api_error_occurred` except on the third consecutive failure, which records nothing */
+            /** @description The request to Walmart failed or returned an unreadable response. Refresh the shipment to check whether Walmart applied the change. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -17819,7 +17801,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The call to Walmart failed or its answer could not be read; refresh the shipment to learn whether Walmart applied the change, and the failure is recorded on the order's timeline as `api_error_occurred` except on the third consecutive failure, which records nothing */
+            /** @description The request to Walmart failed or returned an unreadable response. Refresh the shipment to check whether Walmart applied the change. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -18180,12 +18162,12 @@ export interface operations {
                         /** @example Lovelace */
                         last_name: string;
                         /**
-                         * @description An email address of at most 255 characters once trimmed: a quoted local part such as `"Ada Lovelace"` may hold any characters except `"` and line breaks, and otherwise the address has no whitespace, second `@` or line break inside it. The server applies full RFC email validation, so a schema-valid address can still be refused with 422.
+                         * @description Primary contact email address for pickup scheduling, up to 255 characters. Must be a valid RFC email address.
                          * @example ada@example.com
                          */
                         email: string;
                         /**
-                         * @description A second email address of at most 255 characters once trimmed: a quoted local part such as `"Ada Lovelace"` may hold any characters except `"` and line breaks, and otherwise the address has no whitespace, second `@` or line break inside it; blank means none. The server applies full RFC email validation, so a schema-valid address can still be refused with 422.
+                         * @description Optional secondary contact email address for pickup scheduling, up to 255 characters. Must be a valid RFC email address when provided.
                          * @example null
                          */
                         secondary_email?: string | null;
@@ -18342,7 +18324,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The call to Walmart failed or its answer could not be read; refresh the shipment to learn whether Walmart applied the change, and the failure is recorded on the order's timeline as `api_error_occurred` except on the third consecutive failure, which records nothing */
+            /** @description The request to Walmart failed or returned an unreadable response. Refresh the shipment to check whether Walmart applied the change. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -18491,7 +18473,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search language filter. Supported fields: `category` (string), `description` (string), `invoice` (null check, use `invoice^"null"` or `invoice!^"null"`), `voided_at` (null check, use `voided_at^"null"` or `voided_at!^"null"`), `created_at` (date, requires the `$DATE` modifier and supports the `:`, `>`, `>=`, `<`, `<=` operators with a `YYYY-MM-DD` value), `items.chargeable_item_type` (string, matches charges with at least one item of that chargeable item type), `items.chargeable_item_id` (string, matches charges with at least one item for that chargeable item ID). Clauses can be combined with `AND` / `OR`. Example: `items.chargeable_item_type:"order" AND items.chargeable_item_id:"2"`
+                 * @description Filter charges by `category`, `description`, `invoice`, `voided_at`, `created_at`, `items.chargeable_item_type`, or `items.chargeable_item_id`. Combine clauses with AND or OR.
                  * @example created_at$DATE>="2026-01-15"
                  */
                 q?: string;
@@ -18783,7 +18765,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search language filter. Supported fields: `id` (integer), `stripe_invoice_id` (string), `created_at` (date, requires the `$DATE` modifier and supports the `:`, `>`, `>=`, `<`, `<=` operators with a `YYYY-MM-DD` value). Clauses can be combined with `AND` / `OR`. Example: `created_at$DATE>="2026-01-15"`
+                 * @description Filter invoices by `id`, `stripe_invoice_id`, or `created_at`. Combine multiple conditions using AND or OR.
                  * @example created_at$DATE>="2026-01-15"
                  */
                 q?: string;
@@ -19001,7 +18983,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No merchant is narrated, the charge selection failed validation, or invoicing stopped after some draft invoices may already have been created */
+            /** @description No merchant is narrated, the charge selection failed validation, the charges belong to different merchants or use different currencies, a selected charge was invoiced, voided or deleted by a concurrent request, or the charges could not be locked. No invoice is created */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -19014,11 +18996,11 @@ export interface operations {
                         };
                     } | {
                         /** @enum {string} */
-                        message: "You must select a merchant to perform this action." | "There are no charges to be invoiced." | "All charges must belong to the same merchant." | "Unable to create invoice at this time. Please try again.";
+                        message: "You must select a merchant to perform this action." | "There are no charges to be invoiced." | "All charges must belong to the same merchant." | "All charges must use the same currency." | "Unable to create invoice at this time. Please try again.";
                     };
                 };
             };
-            /** @description A server error stopped invoicing, and some draft invoices may already have been created */
+            /** @description A server error stopped invoicing. An error before the invoices commit creates none; an error after commit, such as while dispatching invoice creation events, can leave the draft invoices created */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -19104,14 +19086,14 @@ export interface operations {
                     };
                 };
             };
-            /** @description The invoice, route, or narrated service provider was not found */
+            /** @description The invoice, route, or narrated service provider was not found, or the invoice was deleted while the request was being processed */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        message: "" | string;
+                        message: ("" | "The invoice no longer exists.") | string;
                     };
                 };
             };
@@ -19204,14 +19186,14 @@ export interface operations {
                     };
                 };
             };
-            /** @description The invoice, route, or narrated service provider was not found */
+            /** @description The invoice, route, or narrated service provider was not found, or the invoice was deleted while the request was being processed */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        message: "" | string;
+                        message: ("" | "The invoice no longer exists.") | string;
                     };
                 };
             };
@@ -19382,11 +19364,11 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search language filter. Supported fields: `uuid` (uuid), `merchant_sku` (string), `title` (string). Substring matches require at least 3 characters. Clauses can be combined with `AND` / `OR`. Example: `title~"widget" AND merchant_sku:"WIDGET-001"`
+                 * @description Filter products by UUID, merchant SKU, or title using search expressions combined with AND or OR. Substring searches require at least 3 characters.
                  * @example title~"widget" AND merchant_sku:"WIDGET-001"
                  */
                 q?: string;
-                /** @description Sort the results. Sorting by stock quantities is not supported here — products and stock are separate resources. Example: `sorts[0][field]=title&sorts[0][order]=1` */
+                /** @description Controls the order of returned products by product field. Sorting by stock quantities is not supported on this endpoint. */
                 sorts?: {
                     /**
                      * @description The field to sort by
@@ -19401,7 +19383,7 @@ export interface operations {
                     /** @description The position of this sort relative to the others */
                     order: number;
                 }[];
-                /** @description Relations to include in each product. Omitted relations are absent from the response rather than null. Any other value is rejected with a 422. Example: `expand[]=identifiers&expand[]=tags` */
+                /** @description Related product details to include in each result, such as identifiers or tags. Omitted relations are excluded from the response. */
                 expand?: ("images" | "identifiers" | "tags")[];
                 page?: number;
                 per_page?: number;
@@ -19843,7 +19825,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Include any of these availability buckets. An item is in_stock when in_stock is true, backorder when in_stock is false or null and backorderable is true, out_of_stock when in_stock is false and backorderable is false or null, or unknown when in_stock is null and backorderable is false or null.
+                 * @description Filter by supplier stock availability status: in stock, available on backorder, out of stock, or unknown.
                  * @example [
                  *       "in_stock",
                  *       "backorder"
@@ -19851,17 +19833,17 @@ export interface operations {
                  */
                 "availability[]"?: ("in_stock" | "backorder" | "out_of_stock" | "unknown")[];
                 /**
-                 * @description Use `stock_quantity>="5"` for an inclusive minimum known quantity. Quantity operands must be integers from 1 to 2147483647. Search-language expression. The string fields are `sku`, `description`, `brand` and `identifiers.value`. Use `supplier_uuid` for a supplier UUID. Use `uuid` for an item UUID or an exact list, for example `uuid:["019b0000-0000-80e7-8000-000000000006"]`. List clauses allow at most 100 values and an empty list returns no rows. Divide larger lists across requests because an oversized clause is ignored. Substring matching (~) is case-insensitive and requires at least three letters or digits, including two consecutive ones. Percent and underscore retain their SQL wildcard behaviour. Blank or omitted applies no search filter.
+                 * @description Search filter matching item SKU, description, brand, identifiers, supplier, stock quantity, or up to 100 item UUIDs.
                  * @example sku~"widget" OR description~"widget" OR brand~"widget" OR identifiers.value~"widget"
                  */
                 q?: string;
-                /** @description The Amazon marketplace of the brand filter. Required with `brand` or `brand_unknown`, and refused (422) without one of them; it does not filter on its own. Omit all three for no brand filter. */
+                /** @description Amazon marketplace ID for the brand filter. Must be provided together with either a brand name or the unknown-brand filter. */
                 marketplace_id?: string;
-                /** @description Amazon's brand for the catalogue item, read from its matching snapshot and trimmed, exactly as the Brands report (`GET /reports/analytics/sourcing/amazon/brands`) returns it; the comparison is exact and case-sensitive. Requires `marketplace_id` and cannot be combined with `brand_unknown`. A blank value is refused (422), and the text `null` selects a brand named null, not the unknown brand. A supplier item belongs to a brand when any of these points at a catalogue item of the brand in `marketplace_id`: it is a component of a visible composition whose verification is pending or accepted (not rejected); it has a visible match that is pending or accepted (not rejected); or its best recommendation (as in the unmatched list) recommends it and was not declined. Declining a recommendation stores a rejected match for that catalogue item, and a declined best recommendation counts for no brand: the next best recommendation is not used instead. An item can belong to several brands. Combines with `q` and the stock filters. */
+                /** @description Filter items linked to an exact Amazon brand via compositions, matches, or recommendations in the specified marketplace. Requires a marketplace ID and cannot be combined with unknown-brand. */
                 brand?: string;
-                /** @description Only `true` (or `1`) is accepted. Selects the unknown brand, the Brands report's `brand: null` row: catalogue items in `marketplace_id` with no matching snapshot or none with a non-blank brand. Requires `marketplace_id` and cannot be combined with `brand`. Membership is decided as for `brand`. */
+                /** @description Set to true to return only items linked to Amazon catalogue items with no known brand in the specified marketplace. Requires a marketplace ID and cannot be combined with a brand name. */
                 brand_unknown?: true;
-                /** @description Order by up to two fields. Each entry has a field and an order, with optional direction (defaults to asc). The default is created_at descending, then uuid descending. Custom sorts use uuid descending to break ties unless they already include uuid. */
+                /** @description Sort results by up to two fields, specifying field name and optional direction (ascending by default). Defaults to newest first. */
                 sorts?: {
                     /**
                      * @description The field to sort by
@@ -19966,25 +19948,25 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Use `supplierItem.stock_quantity>="5"` for an inclusive minimum known quantity. Quantity operands must be integers from 1 to 2147483647. Search-language expression. The supplier fields are `supplierItem.sku`, `supplierItem.description`, `supplierItem.brand` and `supplierItem.identifiers.value`. The catalogue fields are `catalogueItem.asin`, `catalogueItem.title` and `catalogueItem.identifiers.identifier`. Use `method` for exact or list matching of `shared_identifier`, `attribute_comparison` or `recommendation`. Use `supplier_item_uuid` or `supplierItem.supplier_uuid` for UUID filters. `accepted_at!^"null"` selects accepted matches and `rejected_at!^"null"` selects rejected matches. Pending requires `accepted_at^"null" AND rejected_at^"null"`. Substring matching (~) is case-insensitive and requires at least three letters or digits, including two consecutive ones. Percent and underscore retain their SQL wildcard behaviour. Blank or omitted applies no search filter.
+                 * @description Search filter matching supplier item details, stock quantity, Amazon ASIN or title, match method, and review status.
                  * @example supplierItem.sku~"widget" OR supplierItem.description~"widget" OR supplierItem.brand~"widget" OR supplierItem.identifiers.value~"widget" OR catalogueItem.asin~"widget" OR catalogueItem.title~"widget" OR catalogueItem.identifiers.identifier~"widget"
                  */
                 q?: string;
                 /**
-                 * @description Include any of these availability buckets. An item is in_stock when in_stock is true, backorder when in_stock is false or null and backorderable is true, out_of_stock when in_stock is false and backorderable is false or null, or unknown when in_stock is null and backorderable is false or null.
+                 * @description Filter by supplier stock availability status: in stock, available on backorder, out of stock, or unknown.
                  * @example [
                  *       "in_stock",
                  *       "backorder"
                  *     ]
                  */
                 "availability[]"?: ("in_stock" | "backorder" | "out_of_stock" | "unknown")[];
-                /** @description The Amazon marketplace of the brand filter. Required with `brand` or `brand_unknown`, and refused (422) without one of them; it does not filter on its own. Omit all three for no brand filter. */
+                /** @description Amazon marketplace ID for the brand filter. Must be provided together with either a brand name or the unknown-brand filter. */
                 marketplace_id?: string;
-                /** @description Amazon's brand for the catalogue item, read from its matching snapshot and trimmed, exactly as the Brands report (`GET /reports/analytics/sourcing/amazon/brands`) returns it; the comparison is exact and case-sensitive. Requires `marketplace_id` and cannot be combined with `brand_unknown`. A blank value is refused (422), and the text `null` selects a brand named null, not the unknown brand. A match belongs to the brand of its Amazon catalogue item in `marketplace_id`, in every status, so `status` still selects pending, accepted or rejected matches. Combines with every other filter. */
+                /** @description Filter matches by exact Amazon brand name within the specified marketplace. Requires a marketplace ID and cannot be combined with the unknown-brand filter. */
                 brand?: string;
-                /** @description Only `true` (or `1`) is accepted. Selects the unknown brand, the Brands report's `brand: null` row: catalogue items in `marketplace_id` with no matching snapshot or none with a non-blank brand. Requires `marketplace_id` and cannot be combined with `brand`. Membership is decided as for `brand`. */
+                /** @description Set to true to return only matches whose Amazon catalogue item has no known brand in the specified marketplace. Requires a marketplace ID and cannot be combined with a brand name. */
                 brand_unknown?: true;
-                /** @description Order by up to two fields. Each entry has a field and an order, with optional direction (defaults to asc). The default is created_at descending, then uuid descending. Custom sorts use uuid descending to break ties unless they already include uuid. */
+                /** @description Sort results by up to two fields, specifying field name and optional direction (ascending by default). Defaults to newest first. */
                 sorts?: {
                     /**
                      * @description The field to sort by
@@ -20079,7 +20061,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Include any of these availability buckets. An item is in_stock when in_stock is true, backorder when in_stock is false or null and backorderable is true, out_of_stock when in_stock is false and backorderable is false or null, or unknown when in_stock is null and backorderable is false or null.
+                 * @description Filter by supplier stock availability status: in stock, available on backorder, out of stock, or unknown.
                  * @example [
                  *       "in_stock",
                  *       "backorder"
@@ -20087,7 +20069,7 @@ export interface operations {
                  */
                 "availability[]"?: ("in_stock" | "backorder" | "out_of_stock" | "unknown")[];
                 /**
-                 * @description Use `stock_quantity>="5"` for an inclusive minimum known quantity. Quantity operands must be integers from 1 to 2147483647. Search-language expression. The string fields are `sku`, `description`, `brand` and `identifiers.value`. Use `supplier_uuid` for a supplier UUID. Substring matching (~) is case-insensitive and requires at least three letters or digits, including two consecutive ones. Percent and underscore retain their SQL wildcard behaviour. Blank or omitted applies no search filter.
+                 * @description Search filter matching supplier item SKU, description, brand, identifiers, supplier, or minimum stock quantity.
                  * @example sku~"widget" OR description~"widget" OR brand~"widget" OR identifiers.value~"widget"
                  */
                 q?: string;
@@ -20095,13 +20077,13 @@ export interface operations {
                 recommendation?: "with" | "without";
                 /** @description Include only items whose best recommendation has confidence at or above this value. This implies recommendation=with and takes precedence over recommendation=without. */
                 min_recommendation_confidence?: number;
-                /** @description The Amazon marketplace of the brand filter. Required with `brand` or `brand_unknown`, and refused (422) without one of them; it does not filter on its own. Omit all three for no brand filter. */
+                /** @description Amazon marketplace ID for the brand filter. Must be provided together with either a brand name or the unknown-brand filter. */
                 marketplace_id?: string;
-                /** @description Amazon's brand for the catalogue item, read from its matching snapshot and trimmed, exactly as the Brands report (`GET /reports/analytics/sourcing/amazon/brands`) returns it; the comparison is exact and case-sensitive. Requires `marketplace_id` and cannot be combined with `brand_unknown`. A blank value is refused (422), and the text `null` selects a brand named null, not the unknown brand. An unmatched item belongs to the brand of the catalogue item its best recommendation recommends (the item's `recommendation`: the finished request with the highest confidence, then the newest), when that item is in `marketplace_id`. An item without a recommendation belongs to no brand, so `recommendation=without` with a brand is always empty. Combines with `recommendation`, `min_recommendation_confidence`, `q`, `supplier_uuid` and the stock filters, and keeps their ordering. */
+                /** @description Filter unmatched items by the exact Amazon brand of their top recommendation in the specified marketplace. Requires a marketplace ID and cannot be combined with the unknown-brand filter. */
                 brand?: string;
-                /** @description Only `true` (or `1`) is accepted. Selects the unknown brand, the Brands report's `brand: null` row: catalogue items in `marketplace_id` with no matching snapshot or none with a non-blank brand. Requires `marketplace_id` and cannot be combined with `brand`. Membership is decided as for `brand`. */
+                /** @description Set to true to return only unmatched items whose top recommendation has no known brand in the specified marketplace. Requires a marketplace ID and cannot be combined with a brand name. */
                 brand_unknown?: true;
-                /** @description Order by up to two fields. Each entry has a field and an order, with optional direction (defaults to asc). The default is created_at descending, then uuid descending. Custom sorts use uuid descending to break ties unless they already include uuid. */
+                /** @description Sort results by up to two fields, specifying field name and optional direction (ascending by default). Defaults to newest first. */
                 sorts?: {
                     /**
                      * @description The field to sort by
@@ -20155,7 +20137,7 @@ export interface operations {
                             order_url: components["schemas"]["OrderUrl"];
                             units_per_supplier_unit: components["schemas"]["UnitsPerSupplierUnit"];
                             stock: components["schemas"]["SuppliersStock"];
-                            /** @description The highest-confidence recommendation from the merchant's eligible finished requests, or null when there is none. Each request contributes its first ranked assessment with a confidence estimate. Ties use the newest request by created_at, then uuid descending. */
+                            /** @description The highest-confidence product match recommendation from finished requests for this supplier item, or null if none is available. */
                             recommendation: {
                                 /**
                                  * Format: uuid
@@ -20171,7 +20153,7 @@ export interface operations {
                                  * @description The Amazon catalogue item UUID from the stored recommendation.
                                  */
                                 amazon_catalog_item_uuid: string;
-                                /** @description The recommended Amazon catalogue item, in the same representation as a match. Null when the stored UUID no longer resolves to a catalogue item. The recommendation and its UUID are still returned. */
+                                /** @description The recommended Amazon catalogue item, or null if the referenced item is no longer available. */
                                 amazon_catalog_item: {
                                     /**
                                      * Format: uuid
@@ -20279,7 +20261,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Include any of these availability buckets. An item is in_stock when in_stock is true, backorder when in_stock is false or null and backorderable is true, out_of_stock when in_stock is false and backorderable is false or null, or unknown when in_stock is null and backorderable is false or null.
+                 * @description Filter all counts by supplier stock availability status: in stock, available on backorder, out of stock, or unknown.
                  * @example [
                  *       "in_stock",
                  *       "backorder"
@@ -20292,30 +20274,30 @@ export interface operations {
                  */
                 min_stock_quantity?: number;
                 /**
-                 * @description Use `supplierItem.stock_quantity>="5"` for an inclusive minimum known quantity. Quantity operands must be integers from 1 to 2147483647. Search-language expression. The supplier fields are `supplierItem.sku`, `supplierItem.description`, `supplierItem.brand` and `supplierItem.identifiers.value`. The catalogue fields are `catalogueItem.asin`, `catalogueItem.title` and `catalogueItem.identifiers.identifier`. Use `method` for exact or list matching of `shared_identifier`, `attribute_comparison` or `recommendation`. Use `supplier_item_uuid` or `supplierItem.supplier_uuid` for UUID filters. `accepted_at!^"null"` selects accepted matches and `rejected_at!^"null"` selects rejected matches. Pending requires `accepted_at^"null" AND rejected_at^"null"`. Substring matching (~) is case-insensitive and requires at least three letters or digits, including two consecutive ones. Percent and underscore retain their SQL wildcard behaviour. Blank or omitted applies no search filter. Applies to `system_matches`.
+                 * @description Search filter applied to the system matches count, matching supplier item details, stock quantity, Amazon ASIN or title, match method, and review status.
                  * @example supplierItem.sku~"widget" OR supplierItem.description~"widget" OR supplierItem.brand~"widget" OR supplierItem.identifiers.value~"widget" OR catalogueItem.asin~"widget" OR catalogueItem.title~"widget" OR catalogueItem.identifiers.identifier~"widget"
                  */
                 system_matches_q?: string;
                 /**
-                 * @description Search-language expression. The component fields are `components.supplierItem.sku`, `components.supplierItem.description`, `components.supplierItem.brand` and `components.supplierItem.identifiers.value`. The catalogue fields are `catalogueItem.asin`, `catalogueItem.title` and `catalogueItem.identifiers.identifier`. Use `components.supplier_item_uuid` or `components.supplierItem.supplier_uuid` to select a composition by any component. Substring matching (~) is case-insensitive and requires at least three letters or digits, including two consecutive ones. Percent and underscore retain their SQL wildcard behaviour. Blank or omitted applies no search filter. Applies to `compositions`.
+                 * @description Search filter applied to the compositions count, matching supplier item details, identifiers, supplier, or Amazon ASIN and title.
                  * @example components.supplierItem.sku~"widget" OR components.supplierItem.description~"widget" OR components.supplierItem.brand~"widget" OR components.supplierItem.identifiers.value~"widget" OR catalogueItem.asin~"widget" OR catalogueItem.title~"widget" OR catalogueItem.identifiers.identifier~"widget"
                  */
                 compositions_q?: string;
                 /**
-                 * @description Use `stock_quantity>="5"` for an inclusive minimum known quantity. Quantity operands must be integers from 1 to 2147483647. Search-language expression. The string fields are `sku`, `description`, `brand` and `identifiers.value`. Use `supplier_uuid` for a supplier UUID. Substring matching (~) is case-insensitive and requires at least three letters or digits, including two consecutive ones. Percent and underscore retain their SQL wildcard behaviour. Blank or omitted applies no search filter. Applies to `unmatched_with_recommendation`.
+                 * @description Search filter applied to the count of unmatched items with recommendations, matching SKU, description, brand, identifiers, supplier, or stock quantity.
                  * @example sku~"widget" OR description~"widget" OR brand~"widget" OR identifiers.value~"widget"
                  */
                 unmatched_with_recommendation_q?: string;
                 /**
-                 * @description Use `stock_quantity>="5"` for an inclusive minimum known quantity. Quantity operands must be integers from 1 to 2147483647. Search-language expression. The string fields are `sku`, `description`, `brand` and `identifiers.value`. Use `supplier_uuid` for a supplier UUID. Substring matching (~) is case-insensitive and requires at least three letters or digits, including two consecutive ones. Percent and underscore retain their SQL wildcard behaviour. Blank or omitted applies no search filter. Applies to `unmatched_without_recommendation`.
+                 * @description Search filter applied to the count of unmatched items without recommendations, matching SKU, description, brand, identifiers, supplier, or stock quantity.
                  * @example sku~"widget" OR description~"widget" OR brand~"widget" OR identifiers.value~"widget"
                  */
                 unmatched_without_recommendation_q?: string;
-                /** @description The Amazon marketplace of the brand filter. Required with `brand` or `brand_unknown`, and refused (422) without one of them; it does not filter on its own. Omit all three for no brand filter. */
+                /** @description Amazon marketplace ID for the brand filter. Must be provided together with either a brand name or the unknown-brand filter. */
                 marketplace_id?: string;
-                /** @description Amazon's brand for the catalogue item, read from its matching snapshot and trimmed, exactly as the Brands report (`GET /reports/analytics/sourcing/amazon/brands`) returns it; the comparison is exact and case-sensitive. Requires `marketplace_id` and cannot be combined with `brand_unknown`. A blank value is refused (422), and the text `null` selects a brand named null, not the unknown brand. Applies to every count. `system_matches` and `compositions` count matches and compositions of the brand's catalogue items, as the matches and compositions lists do; `no_matches` and `unmatched_with_recommendation` count unmatched items whose best recommendation is of the brand, as the unmatched list does, so `unmatched_without_recommendation` is 0. Each count equals the total of the matching list for the same filters. */
+                /** @description Filter all counts by exact Amazon brand name within the specified marketplace. Requires a marketplace ID and cannot be combined with the unknown-brand filter. */
                 brand?: string;
-                /** @description Only `true` (or `1`) is accepted. Selects the unknown brand, the Brands report's `brand: null` row: catalogue items in `marketplace_id` with no matching snapshot or none with a non-blank brand. Requires `marketplace_id` and cannot be combined with `brand`. Membership is decided as for `brand`. */
+                /** @description Set to true to count only items linked to Amazon catalogue items with no known brand in the specified marketplace. Requires a marketplace ID and cannot be combined with a brand name. */
                 brand_unknown?: true;
             };
             header?: never;
@@ -20404,7 +20386,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search language filter. Supported fields: supplier_item_uuid (uuid), marketplace_id (string). Combine clauses using AND / OR.
+                 * @description Filter expression supporting supplier item UUID and marketplace ID clauses combined with AND or OR.
                  * @example supplier_item_uuid:"019b3c4d-6a7b-80ef-9a0b-1c2d3e4f5a6c" AND marketplace_id:"ATVPDKIKX0DER"
                  */
                 q?: string;
@@ -20740,12 +20722,12 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search-language expression. The component fields are `components.supplierItem.sku`, `components.supplierItem.description`, `components.supplierItem.brand` and `components.supplierItem.identifiers.value`. The catalogue fields are `catalogueItem.asin`, `catalogueItem.title` and `catalogueItem.identifiers.identifier`. Use `components.supplier_item_uuid` or `components.supplierItem.supplier_uuid` to select a composition by any component. Substring matching (~) is case-insensitive and requires at least three letters or digits, including two consecutive ones. Percent and underscore retain their SQL wildcard behaviour. Blank or omitted applies no search filter.
+                 * @description Search filter matching supplier item fields (SKU, description, brand, identifiers, supplier) or Amazon catalogue fields (ASIN, title, identifiers).
                  * @example components.supplierItem.sku~"widget" OR components.supplierItem.description~"widget" OR components.supplierItem.brand~"widget" OR components.supplierItem.identifiers.value~"widget" OR catalogueItem.asin~"widget" OR catalogueItem.title~"widget" OR catalogueItem.identifiers.identifier~"widget"
                  */
                 q?: string;
                 /**
-                 * @description Include any of these availability buckets. An item is in_stock when in_stock is true, backorder when in_stock is false or null and backorderable is true, out_of_stock when in_stock is false and backorderable is false or null, or unknown when in_stock is null and backorderable is false or null.
+                 * @description Filter by supplier stock availability status: in stock, available on backorder, out of stock, or unknown.
                  * @example [
                  *       "in_stock",
                  *       "backorder"
@@ -20759,13 +20741,13 @@ export interface operations {
                 min_stock_quantity?: number;
                 /** @description Pending means no decision, including no verification row or a reopened decision. Omit for all statuses. */
                 verification_status?: "pending" | "accepted" | "rejected";
-                /** @description The Amazon marketplace of the brand filter. Required with `brand` or `brand_unknown`, and refused (422) without one of them; it does not filter on its own. Omit all three for no brand filter. */
+                /** @description Amazon marketplace ID for the brand filter. Must be provided together with either a brand name or the unknown-brand filter. */
                 marketplace_id?: string;
-                /** @description Amazon's brand for the catalogue item, read from its matching snapshot and trimmed, exactly as the Brands report (`GET /reports/analytics/sourcing/amazon/brands`) returns it; the comparison is exact and case-sensitive. Requires `marketplace_id` and cannot be combined with `brand_unknown`. A blank value is refused (422), and the text `null` selects a brand named null, not the unknown brand. A composition belongs to the brand of its target catalogue item in `marketplace_id`, in every verification status, so `verification_status` still applies. Combines with every other filter. */
+                /** @description Filter compositions by exact Amazon brand name within the specified marketplace. Requires a marketplace ID and cannot be combined with the unknown-brand filter. */
                 brand?: string;
-                /** @description Only `true` (or `1`) is accepted. Selects the unknown brand, the Brands report's `brand: null` row: catalogue items in `marketplace_id` with no matching snapshot or none with a non-blank brand. Requires `marketplace_id` and cannot be combined with `brand`. Membership is decided as for `brand`. */
+                /** @description Set to true to return only compositions whose Amazon catalogue item has no known brand in the specified marketplace. Requires a marketplace ID and cannot be combined with a brand name. */
                 brand_unknown?: true;
-                /** @description Order by up to two fields. Each entry has a field and an order, with optional direction (defaults to asc). The default is created_at descending, then uuid descending. Custom sorts use uuid descending to break ties unless they already include uuid. */
+                /** @description Sort results by up to two fields, specifying field name and optional direction (ascending by default). Defaults to newest first. */
                 sorts?: {
                     /**
                      * @description The field to sort by
@@ -21835,17 +21817,17 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search-language expression on calculation rows. Fields are amazon_sourcing_composition_uuid, channel_uuid, fulfilment_method, component_cost_per_sale and asking_price_only. Use exact clauses for UUIDs and for mfn or fba, and >= or <= for inclusive stored component costs in each row’s currency. Cost bounds must be plain decimals from 0 through 99999999999999980000 inclusive. Use digits with an optional fractional part. Negative values, explicit plus signs, exponent notation and surrounding whitespace are rejected. A cost bound excludes rows with missing cost. For asking_price_only, use : or !: with a quoted true or false, or ^ or !^ with quoted null. The example keeps false and unknown rows. The expression applies to the summary, category counts and page.
+                 * @description Filter expression on opportunity fields such as composition, channel, fulfilment method, component cost per sale, and asking-price-only status.
                  * @example asking_price_only:"false" OR asking_price_only^"null"
                  */
                 q?: string;
                 /**
-                 * @description Search-language expression for the opportunity’s composition. Fields are components.supplierItem.sku, components.supplierItem.description, components.supplierItem.brand, components.supplierItem.identifiers.value, catalogueItem.asin, catalogueItem.title, catalogueItem.identifiers.identifier. Substring matching (~) is case-insensitive and requires at least three letters or digits, including two consecutive ones. Percent and underscore retain their SQL wildcard behaviour. Blank or omitted applies no search filter. Also applies to the opportunity summary and category counts.
+                 * @description Filter expression on the opportunity's composition, matching supplier item SKU, description, brand, identifiers, or Amazon ASIN and title.
                  * @example components.supplierItem.sku~"widget" OR components.supplierItem.description~"widget" OR components.supplierItem.brand~"widget" OR components.supplierItem.identifiers.value~"widget" OR catalogueItem.asin~"widget" OR catalogueItem.title~"widget" OR catalogueItem.identifiers.identifier~"widget"
                  */
                 composition_q?: string;
                 /**
-                 * @description Include any of these availability buckets. An item is in_stock when in_stock is true, backorder when in_stock is false or null and backorderable is true, out_of_stock when in_stock is false and backorderable is false or null, or unknown when in_stock is null and backorderable is false or null.
+                 * @description Filter by supplier stock availability status: in stock, available on backorder, out of stock, or unknown.
                  * @example [
                  *       "in_stock",
                  *       "backorder"
@@ -21857,19 +21839,19 @@ export interface operations {
                  * @example 5
                  */
                 min_stock_quantity?: number;
-                /** @description Filters before pagination. Profitable: no skipped reason and profit > 0. Unprofitable: no skipped reason and COALESCE(profit, 0) <= 0. Skipped: any non-null skipped reason, regardless of profit. */
+                /** @description Filter opportunities by profitability outcome: profitable, unprofitable, or skipped. */
                 category?: "profitable" | "unprofitable" | "skipped";
                 /** @description Keeps a composition with any component from this supplier. */
                 supplier_uuid?: string;
                 /** @description Keeps a composition with a component using this supplier item. */
                 supplier_item_uuid?: string;
-                /** @description The Amazon marketplace of the brand filter. Required with `brand` or `brand_unknown`, and refused (422) without one of them; it does not filter on its own. Omit all three for no brand filter. */
+                /** @description Amazon marketplace ID for the brand filter. Must be provided together with either a brand name or the unknown-brand filter. */
                 marketplace_id?: string;
-                /** @description Amazon's brand for the catalogue item, read from its matching snapshot and trimmed, exactly as the Brands report (`GET /reports/analytics/sourcing/amazon/brands`) returns it; the comparison is exact and case-sensitive. Requires `marketplace_id` and cannot be combined with `brand_unknown`. A blank value is refused (422), and the text `null` selects a brand named null, not the unknown brand. An opportunity belongs to the brand of its composition's target catalogue item in `marketplace_id`. Applies to the page, `summary` and `category_counts`, and combines with every other filter. */
+                /** @description Filter opportunities by exact Amazon brand name within the specified marketplace. Requires a marketplace ID and cannot be combined with the unknown-brand filter. */
                 brand?: string;
-                /** @description Only `true` (or `1`) is accepted. Selects the unknown brand, the Brands report's `brand: null` row: catalogue items in `marketplace_id` with no matching snapshot or none with a non-blank brand. Requires `marketplace_id` and cannot be combined with `brand`. Membership is decided as for `brand`. */
+                /** @description Set to true to return only opportunities whose Amazon catalogue item has no known brand in the specified marketplace. Requires a marketplace ID and cannot be combined with a brand name. */
                 brand_unknown?: true;
-                /** @description Order by up to two calculation fields. Nulls sort last in either direction. The default is estimated_profit descending. */
+                /** @description Sort results by up to two calculation fields, with missing values placed last. Defaults to estimated profit descending. */
                 sorts?: {
                     /**
                      * @description The field to sort by
@@ -21977,14 +21959,14 @@ export interface operations {
                                 /** @description The sell-price selection, offer evidence and reference prices at calculation time. Null for older results without recorded evidence. */
                                 sell_price_evidence: {
                                     /**
-                                     * @description The selected sell-price source. Null when no price could be selected. Later skips retain the selected basis.
+                                     * @description The pricing source used to determine the selling price, or null if no price could be selected.
                                      * @enum {string|null}
                                      */
                                     basis: "entered" | "observed_average" | "was_price" | null;
                                     observed_average: components["schemas"]["NullableSellPriceEvidenceMoney"];
-                                    /** @description Amazon retail presence in the latest daily row with offer evidence in the 30-day window. True when Amazon retail had a New offer, false when offers were observed and none were Amazon retail, and null when Amazon retail presence is unknown. */
+                                    /** @description Whether Amazon retail had an active New offer in the most recent 30-day offer data, or null when unknown. */
                                     sold_by_amazon: boolean | null;
-                                    /** @description True when the sell price uses the observed average, Amazon has no WasPrice, and the latest day with a known price basis in the 30-day window has asking-price observations and no Buy Box observation. Any Buy Box observation from the sampler or a price-change notification counts for its UTC day, regardless of delivery order. False when there is a day with a known basis and those conditions do not all hold. Null for older results or when no day in the window has a known basis. */
+                                    /** @description Whether the estimated sell price relies only on asking prices without a Buy Box or reference price in recent history. Null when recent pricing history is unavailable. */
                                     asking_price_only: boolean | null;
                                     /** @description Amazon reference prices from the catalogue item's latest competitive summary. Null when there is no WasPrice. */
                                     amazon_reference: {
@@ -22301,7 +22283,7 @@ export interface operations {
                 ids?: number[];
                 /** @description Exact merchant SKU lookup. Encode as merchant_skus[]=WIDGET-001; repeat the parameter for multiple SKUs. */
                 merchant_skus?: string[];
-                /** @description Exact product UUID lookup. Encode as product_uuids[]=1e7f0a0f-b5a9-4d1a-a2d5-d0e0c2b1c3d4; repeat the parameter for multiple UUIDs. Each matching inventory entry includes both id and uuid. */
+                /** @description Filter results to items matching specific product UUIDs. Repeat the `product_uuids[]` parameter to look up multiple products. */
                 product_uuids?: string[];
                 tag_ids?: number[];
                 available_quantity_gt?: number;
@@ -22309,7 +22291,7 @@ export interface operations {
                 quantity_in_stock_gt?: number;
                 quantity_in_stock_lt?: number;
                 missing_dimensions_only?: boolean;
-                /** @description Only return items that have two or more FNSKU identifiers. The filter is applied whenever the parameter is present, whatever its value: `_has_multiple_fnskus=0` filters the same way as `_has_multiple_fnskus=1`. Omit the parameter to return items regardless of how many FNSKUs they have. */
+                /** @description When included with any value, limits results to items that have two or more FNSKU identifiers. Omit this parameter to include all items. */
                 _has_multiple_fnskus?: boolean | null;
                 sort_by?: string;
                 sort_dir?: "asc" | "desc";
@@ -24421,217 +24403,12 @@ export interface operations {
                             expected: {
                                 /** @description The expected quantity */
                                 quantity: number;
-                                item_group_configurations: {
-                                    /** @description The item group configuration ID */
-                                    configuration_id: number;
-                                    /** @description Units in one group of the configuration */
-                                    configuration_quantity: number;
-                                    /** @description Full groups */
-                                    quantity: number;
-                                    /** @description Loose units beyond the full groups, or null on older lines that never recorded them */
-                                    partial_quantity: number | null;
-                                }[];
                                 /** @description The expected line ID */
                                 id: number;
                             };
                             actual: {
                                 /** @description The received quantity, 0 before anything is received */
                                 quantity: number;
-                                item_group_configurations: {
-                                    /** @description The item group configuration ID */
-                                    configuration_id: number;
-                                    /** @description Units in one group of the configuration */
-                                    configuration_quantity: number;
-                                    /** @description Full groups */
-                                    quantity: number;
-                                    /** @description Loose units beyond the full groups */
-                                    partial_quantity: number;
-                                }[];
-                                moves: {
-                                    /**
-                                     * Format: date-time
-                                     * @description When the move was created
-                                     */
-                                    created_at: string;
-                                    /**
-                                     * Format: date-time
-                                     * @description When the move was last updated
-                                     */
-                                    updated_at: string;
-                                    /** @description Units moved */
-                                    quantity: number;
-                                    /**
-                                     * Format: uuid
-                                     * @description The record the move belongs to
-                                     */
-                                    reference_uuid: string | null;
-                                    /**
-                                     * Format: uuid
-                                     * @description The move UUID
-                                     */
-                                    uuid: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The product UUID
-                                     */
-                                    product_uuid: string;
-                                    /**
-                                     * Format: date-time
-                                     * @description When the move was deleted
-                                     */
-                                    deleted_at: string | null;
-                                    /** @description Units per packaging group */
-                                    quantity_divisor: number | null;
-                                    /**
-                                     * Format: uuid
-                                     * @description The packaging used
-                                     */
-                                    product_packaging_uuid: string | null;
-                                    /**
-                                     * Format: uuid
-                                     * @description The traceability group moved
-                                     */
-                                    product_traceability_group_uuid: string | null;
-                                    /** @description A note on the move */
-                                    note: string | null;
-                                    /**
-                                     * Format: uuid
-                                     * @description The user who made the move
-                                     */
-                                    user_uuid: string | null;
-                                    /**
-                                     * @description 0 draft, 1 planned, 2 completed, 3 cancelled
-                                     * @enum {integer}
-                                     */
-                                    status: 0 | 1 | 2 | 3;
-                                    /**
-                                     * Format: date-time
-                                     * @description When the move is expected to complete
-                                     */
-                                    completion_expected_at: string | null;
-                                    /**
-                                     * Format: date-time
-                                     * @description When the move completed
-                                     */
-                                    completed_at: string | null;
-                                    /**
-                                     * Format: uuid
-                                     * @description The warehouse the move is in
-                                     */
-                                    warehouse_uuid: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The merchant owning the stock
-                                     */
-                                    owner_uuid: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The platform app client that made the move
-                                     */
-                                    platform_app_client_uuid: string | null;
-                                    /** @description The source and destination of the move */
-                                    lines: {
-                                        /**
-                                         * Format: uuid
-                                         * @description The move UUID
-                                         */
-                                        move_uuid: string;
-                                        is_destination: boolean;
-                                        /**
-                                         * Format: uuid
-                                         * @description The location UUID
-                                         */
-                                        location_uuid: string;
-                                        /** @description The location type as stored on the line */
-                                        location_type: number;
-                                        /** @description The location, or null when it has since been deleted */
-                                        location: ({
-                                            /**
-                                             * @description The sequential integer identifier of the location
-                                             * @example 1204
-                                             */
-                                            id: number | null;
-                                            /**
-                                             * Format: uuid
-                                             * @description The UUID of the location
-                                             * @example 0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b
-                                             */
-                                            uuid: string;
-                                            /**
-                                             * @description The integer identifier of the warehouse the location belongs to
-                                             * @example 3
-                                             */
-                                            warehouse_id: number;
-                                            /**
-                                             * Format: uuid
-                                             * @description The UUID of the warehouse the location belongs to
-                                             * @example 0199a1b2-0000-7e5f-8a9b-0c1d2e3f4a5b
-                                             */
-                                            warehouse_uuid: string;
-                                            /**
-                                             * @description The type of the location
-                                             * @example storage
-                                             * @enum {string}
-                                             */
-                                            location_type: "storage" | "in" | "out" | "scrap" | "adjustment_lost" | "adjustment_found" | "production_in" | "production_out";
-                                            /**
-                                             * @description The location name
-                                             * @example A-01-02
-                                             */
-                                            name: string;
-                                            /**
-                                             * @description The kind of storage, for storage locations
-                                             * @example shelf
-                                             * @enum {string|null}
-                                             */
-                                            storage_type: "area" | "bin_small" | "bin_medium" | "bin_large" | "bin_xlarge" | "pallet" | "shelf" | null;
-                                            /** @description The structured address of a storage location */
-                                            storage_address: {
-                                                /** @example A */
-                                                aisle: string | null;
-                                                /** @example 01 */
-                                                section: string | null;
-                                                /** @example 02 */
-                                                level: string | null;
-                                                /** @example null */
-                                                position: string | null;
-                                                /**
-                                                 * @description The address format version
-                                                 * @example aisle-section-level-position
-                                                 */
-                                                _version: string;
-                                            } | null;
-                                            /**
-                                             * Format: date-time
-                                             * @description When the location was soft-deleted, or null if it is not deleted
-                                             * @example null
-                                             */
-                                            deleted_at: string | null;
-                                        } & {
-                                            id: unknown;
-                                            uuid: unknown;
-                                            /**
-                                             * Format: date-time
-                                             * @description When the location was created
-                                             */
-                                            created_at: string;
-                                            /**
-                                             * Format: date-time
-                                             * @description When the location was last updated
-                                             */
-                                            updated_at: string;
-                                            warehouse_id: unknown;
-                                            warehouse_uuid: unknown;
-                                            location_type: unknown;
-                                            /** @description The location code */
-                                            code: string;
-                                            name: unknown;
-                                            storage_type: unknown;
-                                            storage_address: unknown;
-                                            deleted_at: unknown;
-                                        }) | null;
-                                    }[];
-                                }[];
                                 /** @description The received line ID, absent until a line exists */
                                 id?: number;
                             };
@@ -24895,7 +24672,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description Both expected and actual are required from every caller, including merchant tokens, each with quantity and item_group_configurations */
+        /** @description Both expected and actual quantities are required. */
         requestBody: {
             content: {
                 "application/json": {
@@ -24913,24 +24690,6 @@ export interface operations {
                          * @example 10
                          */
                         quantity: number | string;
-                        /** @description Required group configuration summaries, listed or keyed by any names, sent as [] when there are none and otherwise used to compute the quantity */
-                        item_group_configurations: {
-                            /** @description An item group configuration of the item, at most once per list */
-                            configuration_id: number | string;
-                            /** @description Full groups */
-                            quantity: number | string;
-                            /** @description Loose units beyond the full groups */
-                            partial_quantity: number | string;
-                        }[] | {
-                            [key: string]: {
-                                /** @description An item group configuration of the item, at most once per list */
-                                configuration_id: number | string;
-                                /** @description Full groups */
-                                quantity: number | string;
-                                /** @description Loose units beyond the full groups */
-                                partial_quantity: number | string;
-                            };
-                        };
                     };
                     /** @description The received quantity update, validated for every caller but applied only when the user has service provider receiving permission, so merchant-supplied values are ignored */
                     actual: {
@@ -24939,58 +24698,6 @@ export interface operations {
                          * @example 8
                          */
                         quantity: number | string;
-                        /** @description Required group configuration summaries, listed or keyed by any names, sent as [] when there are none and otherwise used to compute the quantity */
-                        item_group_configurations: {
-                            /** @description An item group configuration of the item, at most once per list */
-                            configuration_id: number | string;
-                            /** @description Full groups */
-                            quantity: number | string;
-                            /** @description Loose units beyond the full groups */
-                            partial_quantity: number | string;
-                        }[] | {
-                            [key: string]: {
-                                /** @description An item group configuration of the item, at most once per list */
-                                configuration_id: number | string;
-                                /** @description Full groups */
-                                quantity: number | string;
-                                /** @description Loose units beyond the full groups */
-                                partial_quantity: number | string;
-                            };
-                        };
-                        /** @description Put-away moves into storage locations of the shipment's warehouse, as a list or keyed by any names, or null */
-                        moves?: {
-                            /** @description Units moved, as a JSON integer */
-                            quantity: number;
-                            /** @description Exactly one source line and one destination line, as a list or keyed by integers */
-                            lines: {
-                                location_uuid: string;
-                                /** @description Whether this line is the destination rather than the source */
-                                is_destination: boolean | 0 | string;
-                            }[] | {
-                                [key: string]: {
-                                    location_uuid: string;
-                                    /** @description Whether this line is the destination rather than the source */
-                                    is_destination: boolean | 0 | string;
-                                };
-                            };
-                        }[] | {
-                            [key: string]: {
-                                /** @description Units moved, as a JSON integer */
-                                quantity: number;
-                                /** @description Exactly one source line and one destination line, as a list or keyed by integers */
-                                lines: {
-                                    location_uuid: string;
-                                    /** @description Whether this line is the destination rather than the source */
-                                    is_destination: boolean | 0 | string;
-                                }[] | {
-                                    [key: string]: {
-                                        location_uuid: string;
-                                        /** @description Whether this line is the destination rather than the source */
-                                        is_destination: boolean | 0 | string;
-                                    };
-                                };
-                            };
-                        } | null;
                     };
                 } & ({
                     item_id: unknown;
@@ -25081,7 +24788,7 @@ export interface operations {
                 };
             };
             409: components["schemas"]["InboundShipmentBusy"];
-            /** @description Validation failed, the item is not on the shipment, a group configuration is not the item's, or a move is invalid for the warehouse */
+            /** @description Validation failed or the item is not on the shipment */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -25923,152 +25630,6 @@ export interface operations {
                             cost_per_item: number;
                             /** @description The inventory item with its stock at the shipment warehouse */
                             item: components["schemas"]["OutboundShipmentItemProduct"] & unknown;
-                            /** @description The stock moves for the line */
-                            moves: {
-                                /**
-                                 * Format: date-time
-                                 * @description When the move was created
-                                 */
-                                created_at: string;
-                                /**
-                                 * Format: date-time
-                                 * @description When the move was last updated
-                                 */
-                                updated_at: string;
-                                /** @description Units moved */
-                                quantity: number;
-                                /**
-                                 * Format: uuid
-                                 * @description The shipment line the move belongs to
-                                 */
-                                reference_uuid: string | null;
-                                /**
-                                 * Format: uuid
-                                 * @description The move UUID
-                                 */
-                                uuid: string;
-                                /**
-                                 * Format: uuid
-                                 * @description The product UUID
-                                 */
-                                product_uuid: string;
-                                /**
-                                 * Format: date-time
-                                 * @description When the move was deleted
-                                 */
-                                deleted_at: string | null;
-                                /** @description Units per packaging group */
-                                quantity_divisor: number | null;
-                                /**
-                                 * Format: uuid
-                                 * @description The packaging used
-                                 */
-                                product_packaging_uuid: string | null;
-                                /**
-                                 * Format: uuid
-                                 * @description The traceability group moved
-                                 */
-                                product_traceability_group_uuid: string | null;
-                                /** @description A note on the move */
-                                note: string | null;
-                                /**
-                                 * Format: uuid
-                                 * @description The user who made the move
-                                 */
-                                user_uuid: string | null;
-                                /**
-                                 * @description 0 draft, 1 planned, 2 completed, 3 cancelled
-                                 * @enum {integer}
-                                 */
-                                status: 0 | 1 | 2 | 3;
-                                /**
-                                 * Format: date-time
-                                 * @description When the move is expected to complete
-                                 */
-                                completion_expected_at: string | null;
-                                /**
-                                 * Format: date-time
-                                 * @description When the move completed
-                                 */
-                                completed_at: string | null;
-                                /**
-                                 * Format: uuid
-                                 * @description The warehouse the move is in
-                                 */
-                                warehouse_uuid: string;
-                                /**
-                                 * Format: uuid
-                                 * @description The merchant owning the stock
-                                 */
-                                owner_uuid: string;
-                                /**
-                                 * Format: uuid
-                                 * @description The platform app client that made the move
-                                 */
-                                platform_app_client_uuid: string | null;
-                                /** @description The source and destination of the move */
-                                lines: {
-                                    /**
-                                     * Format: uuid
-                                     * @description The move UUID
-                                     */
-                                    move_uuid: string;
-                                    is_destination: boolean;
-                                    /**
-                                     * Format: uuid
-                                     * @description The location UUID
-                                     */
-                                    location_uuid: string;
-                                    /** @description The location type as stored on the line */
-                                    location_type: number;
-                                }[];
-                                /** @description The packaging moved, or null for loose units */
-                                item_group_configuration: {
-                                    /** @description The configuration ID */
-                                    id: number;
-                                    /**
-                                     * Format: date-time
-                                     * @description When it was created
-                                     */
-                                    created_at: string;
-                                    /**
-                                     * Format: date-time
-                                     * @description When it was last updated
-                                     */
-                                    updated_at: string;
-                                    /** @description Units in one group */
-                                    quantity: number;
-                                    /** @description The packaging type */
-                                    type: string;
-                                    /** @description Weight in grams */
-                                    weight_gm: number | null;
-                                    /** @description Length in millimetres */
-                                    length_mm: number | null;
-                                    /** @description Width in millimetres */
-                                    width_mm: number | null;
-                                    /** @description Height in millimetres */
-                                    height_mm: number | null;
-                                    /**
-                                     * Format: uuid
-                                     * @description The configuration UUID
-                                     */
-                                    uuid: string;
-                                    /**
-                                     * Format: uuid
-                                     * @description The product UUID
-                                     */
-                                    product_uuid: string;
-                                    /**
-                                     * Format: date-time
-                                     * @description When it was deleted
-                                     */
-                                    deleted_at: string | null;
-                                    /** @description The configuration name */
-                                    name: string | null;
-                                } | null;
-                                /** @description The item moved, still shown after it is deleted */
-                                item: components["schemas"]["OutboundShipmentItemProduct"] & unknown;
-                            }[];
                             /** @description The services on each unit of the line, which a case-forwarding shipment does not bill */
                             service_lines: {
                                 /** @description The service line ID */
@@ -26727,7 +26288,7 @@ export interface operations {
                      */
                     outbound_shipment_id: number;
                     /**
-                     * @description The ID of the Amazon channel (must be an active Amazon channel)
+                     * @description The ID of an active Amazon channel belonging to the shipment's merchant.
                      * @example 1
                      */
                     channel_id: number;
@@ -26804,7 +26365,8 @@ export interface operations {
                     "application/json": components["schemas"]["ForbiddenBody"];
                 };
             };
-            /** @description The request failed validation, the Amazon channel is inactive or is not an Amazon channel, or Amazon returned errors while creating the plan with message `Amazon returned an error while creating plan` and its errors in `errors`. */
+            404: components["schemas"]["NotFound"];
+            /** @description The request failed validation, the selected Amazon channel is inactive or invalid, or Amazon returned an error while creating the plan. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -26940,7 +26502,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `No placement option was confirmed`, when the plan has no confirmed placement option. Only `message` is returned, as `Shipment not found`, when the confirmed placement option has no shipment with the given ID. */
+            /** @description The request failed validation, the plan has no confirmed placement option, or the specified shipment was not found. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -26986,7 +26548,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request. Amazon rejected the label request. `message` is `This shipment has not yet been confirmed by Amazon, please wait a few moments and try again` when the carrier estimate is not yet confirmed, and otherwise the first error message Amazon returned */
+            /** @description Amazon rejected the label request, such as when the shipment or its carrier estimate has not been confirmed yet. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27011,7 +26573,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `This shipment has not yet been confirmed by Amazon, please wait a few moments and try again`, when the plan has no confirmed placement option. Only `message` is returned, as `Shipment not found`, when the confirmed placement option has no shipment with the given ID. Only `message` is returned, as `Transportation for this shipment has not yet been confirmed. Please wait a few moments and try again.`, when the shipment has no confirmed transportation option. Only `message` is returned, as `Shipment not confirmed`, when Amazon has not yet assigned a confirmation ID to the shipment. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, the placement option, transportation option, or shipment is not yet confirmed, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27061,7 +26623,7 @@ export interface operations {
                     /** @example false */
                     sort_by_internal_number?: boolean | null;
                     /**
-                     * @description Omit it to generate the labels without printing them; they stay available to download. Send a station ID to print on that station, with the job delivered to the browser named by a valid X-Browser-Client-Id or, without one, announced to the requesting user's browsers and to the station, where any browser that has the station selected, for any user with a role on the station's service provider, can receive and print the job. Send null with a valid X-Browser-Client-Id to deliver the PDF only to that browser without a print job; null without a valid header is rejected with 422.
+                     * @description Optional print station ID for printing the box labels. Omit to generate downloadable labels without printing, or pass null with a browser client header to deliver the PDF directly to that browser.
                      * @example 42
                      */
                     station_id?: number | null;
@@ -27086,7 +26648,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request. `message` is `Shipment has not yet been confirmed, so labels cannot be generated.` when the shipment has no Amazon confirmation ID, or `No boxes to generate labels for` when the shipment has no boxes or none match the requested box numbers or box group */
+            /** @description The shipment has not been confirmed by Amazon yet, or no matching boxes were found for the label request. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27111,7 +26673,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option is not confirmed for the shipment.`, when the plan has no confirmed placement option. Only `message` is returned, as `Boxes are assigned incorrectly for the shipment.`, when the plan's boxes are not all assigned to the placement option's shipments. Only `message` is returned, as `Cannot generate 2D barcode labels because one or more items are missing an FNSKU.`, when the plan uses 2D barcodes and an item in the selected boxes has no FNSKU. */
+            /** @description The request failed validation, the placement option is not confirmed, boxes are not properly assigned, or an item is missing an FNSKU required for 2D barcode labels. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27148,7 +26710,7 @@ export interface operations {
                     /** @example false */
                     sort_by_internal_number?: boolean | null;
                     /**
-                     * @description Omit it to generate the labels without printing them; they stay available to download. Send a station ID to print on that station, with the job delivered to the browser named by a valid X-Browser-Client-Id or, without one, announced to the requesting user's browsers and to the station, where any browser that has the station selected, for any user with a role on the station's service provider, can receive and print the job. Send null with a valid X-Browser-Client-Id to deliver the PDF only to that browser without a print job; null without a valid header is rejected with 422.
+                     * @description Optional print station ID for printing the box labels. Omit to generate downloadable labels without printing, or pass null with a browser client header to deliver the PDF directly to that browser.
                      * @example 42
                      */
                     station_id?: number | null;
@@ -27168,7 +26730,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request. `message` is `Shipment confirmation ID is not yet available.` when Amazon has not yet assigned a confirmation ID to the shipment, or `No boxes found for the requested box numbers.` when none of the requested box numbers belong to the plan */
+            /** @description The shipment has not been confirmed by Amazon yet, or none of the requested box numbers exist on this plan. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27193,7 +26755,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Individual box labels require 2D barcodes to be enabled.`, when the plan does not use 2D barcodes. Only `message` is returned, as `Placement option is not confirmed for the shipment.`, when the plan has no confirmed placement option. Only `message` is returned, as `Cannot generate 2D barcode labels because one or more items are missing an FNSKU.`, when an item in the selected boxes has no FNSKU. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, 2D barcodes are not enabled, the placement option is unconfirmed, an item is missing an FNSKU, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27231,7 +26793,7 @@ export interface operations {
                     /** @example shipment-1 */
                     shipment_id: string;
                     /**
-                     * @description Omit it to generate the labels without printing them; they stay available to download. Send a station ID to print on that station, with the job delivered to the browser named by a valid X-Browser-Client-Id or, without one, announced to the requesting user's browsers and to the station, where any browser that has the station selected, for any user with a role on the station's service provider, can receive and print the job. Send null with a valid X-Browser-Client-Id to deliver the PDF only to that browser without a print job; null without a valid header is rejected with 422.
+                     * @description Optional print station ID for printing the pallet labels. Omit to generate downloadable labels without printing, or pass null with a browser client header to deliver the PDF directly to that browser.
                      * @example 42
                      */
                     station_id?: number | null;
@@ -27264,7 +26826,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27328,7 +26890,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation or the plan's transport data has not been submitted, in which case `errors` maps each field to its messages. Amazon rejected the request for the shipment's details, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, the plan's transport details have not been submitted, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27345,6 +26907,18 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["PlanUnprocessableEntity"];
+                };
+            };
+            /** @description The pallet label service is temporarily unavailable. Please try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example The pallet label service is unavailable. Please try again later. */
+                        message: string;
+                    };
                 };
             };
         };
@@ -27404,7 +26978,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Amazon rejected the request for the shipment's details, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation or Amazon rejected the bill of lading request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27446,7 +27020,7 @@ export interface operations {
                     /** @example false */
                     sort_by_internal_number?: boolean | null;
                     /**
-                     * @description Omit it to generate the labels without printing them; they stay available to download. Send a station ID to print on that station, with the job delivered to the browser named by a valid X-Browser-Client-Id or, without one, announced to the requesting user's browsers and to the station, where any browser that has the station selected, for any user with a role on the station's service provider, can receive and print the job. Send null with a valid X-Browser-Client-Id to deliver the PDF only to that browser without a print job; null without a valid header is rejected with 422.
+                     * @description Optional print station ID for printing the resized labels. Omit to generate downloadable labels without printing, or pass null with a browser client header to deliver the PDF directly to that browser.
                      * @example 42
                      */
                     station_id?: number | null;
@@ -27502,7 +27076,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option is not confirmed for the shipment.`, when the plan has no confirmed placement option. Only `message` is returned, as `Shipment not confirmed`, when Amazon has not yet assigned a confirmation ID to the shipment. Only `message` is returned, as `Boxes are assigned incorrectly for the shipment.`, when the plan's boxes are not all assigned to the placement option's shipments. Only `message` is returned, as `Cannot resize Bill of Lading labels`, when the label is a bill of lading. Only `message` is returned, as `Cannot resize labels that are not full size`, when the label is not a full-size A4 or letter package label. Only `message` is returned, as `Cannot generate 2D barcode labels because one or more items are missing an FNSKU.`, when the plan uses 2D barcodes and an item in the shipment's boxes has no FNSKU. Only `message` is returned, as `The Amazon label could not be downloaded. Please try again.`, when the label PDF could not be downloaded from Amazon. Only `message` is returned, as `The Amazon label could not be downloaded as a valid PDF. Please try again.`, when the downloaded label is not a PDF. */
+            /** @description The request failed validation, the shipment or label cannot be resized to 4x6, required item FNSKUs are missing, or the label PDF could not be retrieved from Amazon. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27695,7 +27269,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Box group not found`, when the plan has no box group with the ID in the path. */
+            /** @description The request failed validation or the specified box group does not exist on this plan. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27967,7 +27541,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Plan item not found`, when the plan has no item with the given ID. Only `message` is returned, as `Box group not found`, when the plan has no box group with the ID in the path. Only `message` is returned, as `Item already exists in box group, use update instead`, when the box group already contains the plan item. */
+            /** @description The request failed validation, the specified plan item or box group was not found, or the item is already in the box group. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28044,7 +27618,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Box group not found`, when the plan has no box group with the ID in the path. Only `message` is returned, as `Box group item not found`, when the box group has no item with the ID in the path. */
+            /** @description The request failed validation, or the specified box group or item does not exist on this plan. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28237,7 +27811,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28291,7 +27865,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28368,7 +27942,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Packing option not found`, when the plan has no packing option with the given ID. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, the specified packing option was not found on this plan, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28406,14 +27980,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad request. Amazon rejected the packing group item request, in which case `message` is Amazon's error list encoded as a JSON string */
+            /** @description Bad request. Amazon rejected the packing group item request, in which case `message` is Amazon's error messages joined with a single space */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @example [{"code":"InvalidInput","message":"The packing group could not be found.","details":null}] */
+                        /** @example The packing group could not be found. */
                         message: string;
                     };
                 };
@@ -28443,7 +28017,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Failed to fetch packing group for plan. Packing option is null.`, when the plan has no packing option with the given ID. Only `message` is returned, as `Failed to fetch packing group for plan. Packing group is null`, when the packing option has no packing group with the given ID. Only `message` is returned, as `Operation FetchPackingGroupItems already in progress.`, when another request is fetching the same packing group. */
+            /** @description The request failed validation, the packing option or packing group was not found, or the items are already being fetched. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28611,7 +28185,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Set packing information cannot be processed because there is operation to generate placement option.`, when a placement option generation for the plan holds the lock. Only `message` is returned, as `Plan has some empty boxes.`, when a box group of the plan has no items. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, placement options are currently being generated, the plan contains empty boxes, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28663,7 +28237,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Reset packing information cannot be processed because there is an active operation to generate a placement option.`, when a placement option generation for the plan holds the lock. */
+            /** @description The request failed validation or packing information cannot be reset while placement options are being generated. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28722,7 +28296,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Operation GeneratePlacementOptions cannot be processed because a placement option is already confirmed.`, when the plan already has a confirmed placement option. Only `message` is returned, as `Packing information submission is required`, when box packing information has not been submitted for a plan that packs boxes before placement. Only `message` is returned, as `Operation GeneratePlacementOptions cannot be processed because a shipment process is ongoing.`, when another placement option generation for the plan holds the lock. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, placement options cannot be generated in the plan's current state, another generation is already running, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28859,7 +28433,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option not found`, when the plan has no current placement option with the given ID. Only `message` is returned, as `Packing information is not set`, when box packing information has not been submitted for a plan that packs boxes before placement. */
+            /** @description The request failed validation, the placement option was not found on this plan, or required packing information has not been submitted. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28922,8 +28496,19 @@ export interface operations {
                     "application/json": components["schemas"]["ForbiddenBody"];
                 };
             };
-            404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Packing information submission is required`, when box packing information has not been submitted for a plan that packs boxes before placement. Only `message` is returned, as `Placement option not found`, when the plan has no current placement option with the given ID. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The plan could not be found, or the plan's channel could not be found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example Channel not found */
+                        message: string;
+                    };
+                };
+            };
+            /** @description The request failed validation, box packing information has not been submitted yet, the placement option was not found, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28990,7 +28575,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option not found.`, when the plan has no current placement option with the given ID. */
+            /** @description The request failed validation or the specified placement option was not found on this plan. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29087,7 +28672,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Packing information submission is required`, when box packing information has not been submitted. Only `message` is returned, as `Placement option not selected.`, when the plan has no selected placement option. Only `message` is returned, as `Placement option is cancelled. Please regenerate placement options.`, when the selected placement option has been superseded. Only `message` is returned, as `Shipment not found`, when the selected placement option has no shipment with the given ID. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, packing or placement details are incomplete, the shipment was not found, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29138,7 +28723,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option not selected.`, when the plan has no selected placement option. Only `message` is returned, as `Placement option is cancelled. Please regenerate placement options.`, when the selected placement option has been superseded. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, the plan has no active selected placement option, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29218,7 +28803,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `You can't confirm a delivery window option before the placement option.`, when the plan has no confirmed placement option. Only `message` is returned, as `This delivery window is no longer available. Please regenerate the delivery window options and select one again.`, when the confirmed placement option has no delivery window option with the given ID. Only `message` is returned, as `This delivery window belongs to a different shipment. Please regenerate the delivery window options and select one again.`, when the delivery window option belongs to another shipment. Only `message` is returned, as `This delivery window has expired. Please regenerate the delivery window options and select one again.`, when the delivery window option has expired. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, the placement option is not confirmed, the delivery window is invalid or expired, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29277,7 +28862,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request. `message` is `No placement option has confirmed` when the plan has no confirmed placement option, or `No delivery window option has found for this id` when the confirmed placement option has no delivery window option with the given ID */
+            /** @description The plan has no confirmed placement option, or the specified delivery window option was not found. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -29389,7 +28974,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Packing information submission is required`, when box packing information has not been submitted. Only `message` is returned, as `Amazon has already moved this shipment past planning, so new transportation options cannot be generated. The options already generated for it can still be confirmed.`, when Amazon has moved a shipment past planning and it already has transportation options. Only `message` is returned, as `Amazon has already moved this shipment past planning and no transportation options were generated before it did, so this shipment cannot be completed and will need to be rebuilt.`, when Amazon has moved a shipment past planning before any transportation options were generated. Only `message` is returned, as `Operation ConfirmTransportationOptions already in progress.`, when a transportation option confirmation for the placement option holds the lock. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, packing info is missing, the shipment is past planning or being confirmed, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29445,7 +29030,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Packing information submission is required`, when box packing information has not been submitted. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, box packing information has not been submitted, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29533,7 +29118,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Operation ConfirmTransportationOptions already in progress.`, when another confirmation for the plan holds the lock, or a request with the same idempotency key is still running. Only `message` is returned, as `Boxes are assigned incorrectly for the shipment.`, when the plan's boxes are not all assigned to the placement option's shipments. Only `message` is returned, as `Shipment with ID {shipment_id} not found. Please retry after a few seconds`, when a shipment ID belongs to the placement option but Amazon has not yet returned that shipment. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, boxes or shipments are not ready to be confirmed, another confirmation is already running, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29595,7 +29180,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request. `message` is `No placement option has confirmed` when the plan has no confirmed placement option, `Shipment not found for this id` when a shipment ID does not belong to the confirmed placement option, or `No transportation option has found for this id` when no transportation option matches the shipment */
+            /** @description The plan has no confirmed placement option, or the specified shipment or transportation option was not found. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -29631,7 +29216,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29702,7 +29287,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option not found`, when the plan has no current placement option with the given ID. Only `message` is returned, as `Packing information submission is required`, when box packing information has not been submitted for a plan that packs boxes before placement. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, packing information has not been submitted, the placement option was not found, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29758,7 +29343,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option not found`, when the plan has no current placement option with the given ID. Only `message` is returned, as `Packing information submission is required`, when box packing information has not been submitted for a plan that packs boxes before placement. Only `message` is returned, as `Shipment not found`, when the placement option has no shipment with the given ID. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, packing info is missing, the placement option or shipment was not found, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29820,7 +29405,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option not found`, when the plan has no current placement option with the given ID. Only `message` is returned, as `Shipment not found`, when the placement option has no shipment with the given ID. Only `message` is returned, as `Operation FetchShipmentItems already in progress.`, when another request is fetching the same shipment. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, the placement option or shipment was not found, items are already being fetched, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29880,7 +29465,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Amazon returned errors when the plan was fetched (`message` is empty and `errors` lists Amazon's errors), or the Amazon client reported that the channel is not authorised, the request was rate limited, or its parameters were invalid (`message` only). */
+            /** @description Amazon returned an error while refreshing the plan, or the Amazon channel is unauthorized, rate limited, or misconfigured. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29939,7 +29524,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Operation GeneratePlacementOptions already in progress.`, when a placement option generation for the plan holds the lock. */
+            /** @description The request failed validation or this setting cannot be changed while placement options are being generated. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -30147,7 +29732,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unprocessable entity. Only `message` is returned, as `Placement option is not confirmed for the shipment.`, when the plan has no confirmed placement option. Only `message` is returned, as `Boxes are assigned incorrectly for the shipment.`, when the plan's boxes cannot all be assigned to the placement option's shipments. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The placement option is not confirmed, the plan's boxes are not properly assigned to shipments, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -30641,8 +30226,11 @@ export interface operations {
                      * @enum {string|null}
                      */
                     freight_class?: "NONE" | "FC_50" | "FC_55" | "FC_60" | "FC_65" | "FC_70" | "FC_77_5" | "FC_85" | "FC_92_5" | "FC_100" | "FC_110" | "FC_125" | "FC_150" | "FC_175" | "FC_200" | "FC_250" | "FC_300" | "FC_400" | "FC_500" | null;
-                    /** @example 100.00 */
-                    amount?: string | null;
+                    /**
+                     * @description Declared freight value as a positive decimal number without formatting, or null or an empty string to clear it. Currency `code` is required when `amount` is set.
+                     * @example 100.00
+                     */
+                    amount?: string | number | null;
                     /** @example USD */
                     code?: string | null;
                 };
@@ -30674,28 +30262,23 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable Entity — the request body failed validation */
+            /** @description The request failed validation (such as an invalid or non-positive freight amount), or the specified placement option or shipment was not found. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /**
-                         * @description A summary of the validation error
-                         * @example The given data was invalid.
-                         */
-                        message: string;
-                        /**
-                         * @description A map of field names to arrays of error messages
-                         * @example {
-                         *       "name": [
-                         *         "The name field is required."
-                         *       ]
-                         *     }
-                         */
-                        errors: Record<string, never>;
-                    };
+                    /**
+                     * @example {
+                     *       "message": "The amount must be a plain decimal number, such as 4500 or 4500.50.",
+                     *       "errors": {
+                     *         "amount": [
+                     *           "The amount must be a plain decimal number, such as 4500 or 4500.50."
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PlanUnprocessableEntity"];
                 };
             };
         };
@@ -30744,7 +30327,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option not found`, when the plan has no current placement option with the given ID. Only `message` is returned, as `Packing information submission is required`, when box packing information has not been submitted. Only `message` is returned, as `Shipment not found`, when the placement option has no shipment with the given ID. */
+            /** @description The request failed validation, packing information has not been submitted, or the specified placement option or shipment was not found. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -30807,7 +30390,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Placement option not found`, when the plan has no current placement option with the given ID. Only `message` is returned, as `Shipment not found`, when the placement option has no shipment with the given ID. */
+            /** @description The request failed validation or the specified placement option or shipment was not found on this plan. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -30882,7 +30465,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The request body failed validation, in which case `errors` maps each field to its messages; the plan has no confirmed placement option, the shipment's transport mode preference is not non-partnered ground small parcel, or the shipment has no confirmed non-partnered transportation option, in which case only `message` is returned; or Amazon rejected the tracking details, in which case `message` is empty and `errors` lists Amazon's errors */
+            /** @description The request failed validation, the shipment is not confirmed as non-partnered ground small parcel, or Amazon rejected the tracking details. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -30954,7 +30537,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The request body failed validation, in which case `errors` maps each field to its messages; the plan has no confirmed placement option, the shipment's transport mode preference is not non-partnered freight LTL, or the shipment has no confirmed non-partnered transportation option, in which case only `message` is returned; or Amazon rejected the tracking details, in which case `message` is empty and `errors` lists Amazon's errors */
+            /** @description The request failed validation, the shipment is not confirmed as non-partnered freight LTL, or Amazon rejected the tracking details. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -31013,7 +30596,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The request body failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `This plan is not connected to an Amazon channel and cannot be cancelled.`, when the plan's channel no longer exists. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, the plan is not connected to an active Amazon channel, or Amazon rejected the cancellation. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -31050,7 +30633,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Whether cancelling the plan may incur fees. An empty array when the plan has no confirmed placement option; an array holding one warning message when a partnered transportation option was confirmed more than 24 hours ago for ground small parcel, or more than one hour ago for LTL or FTL; otherwise an empty body. */
+            /** @description Checks whether cancelling the plan may incur Amazon carrier fees. Returns a warning if a partnered carrier was confirmed past Amazon's free cancellation window, or an empty result otherwise. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -31180,7 +30763,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Shipment not found`, when the placement option has no shipment with the given ID. Only `message` is returned, as `Shipment still not confirmed`, when Amazon has not yet assigned a confirmation ID to the shipment. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, the shipment was not found or is not yet confirmed by Amazon, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -31252,7 +30835,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description Unprocessable entity. The query failed validation, in which case `errors` maps each field to its messages. Only `message` is returned, as `Shipment not found`, when the placement option has no shipment with the given ID. Only `message` is returned, as `Shipment still not confirmed`, when Amazon has not yet assigned a confirmation ID to the shipment. Amazon rejected the request, in which case `message` is empty and `errors` lists Amazon's errors. */
+            /** @description The request failed validation, the shipment was not found or is not yet confirmed by Amazon, or Amazon rejected the request. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -31776,7 +31359,7 @@ export interface operations {
                     "application/json": components["schemas"]["ForbiddenBody"];
                 };
             };
-            /** @description The query failed validation, in which case `errors` maps each field to its messages; the merchant has no active Amazon connection, in which case only `message` is returned; or Amazon returned errors, in which case `errors` lists them */
+            /** @description The request failed validation, the merchant has no active Amazon connection, or Amazon returned an error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -31829,6 +31412,7 @@ export interface operations {
                     "application/json": components["schemas"]["ForbiddenBody"];
                 };
             };
+            404: components["schemas"]["NotFound"];
             /** @description Unprocessable Entity — the request body failed validation */
             422: {
                 headers: {
@@ -31859,12 +31443,12 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description `1` returns only orders with a fulfillment request that has not been rejected. `0`, or leaving it out, applies no fulfillability filter. Only `1` and `0` are accepted: `true` and `false` are rejected with a 422.
+                 * @description Set to `1` to return only orders with an unrejected fulfillment request, or `0` (or omit) to include all orders.
                  * @example 1
                  */
                 fulfillable?: 0 | 1;
                 /**
-                 * @description Exact-match filters, sent as `filters[status]=pending` or `filters[pack_assigned_to]=12`. When both are given, an order must match both. Other keys under `filters` are accepted and ignored.
+                 * @description Exact-match filters such as `filters[status]=pending` or `filters[pack_assigned_to]=12`. When multiple filters are provided, orders must match all of them.
                  * @example {
                  *       "status": "pending"
                  *     }
@@ -32028,7 +31612,7 @@ export interface operations {
                              */
                             warehouse_uuid: string;
                             /**
-                             * @description Each order item's identifier values, then each item's SKU, then each item's title, joined with commas. An item without identifiers contributes an empty value. An empty string when the order has no items.
+                             * @description A comma-separated summary of the order items' identifiers, SKUs, and titles used for search.
                              * @example B014IA92I8,X00FU0UYZD,WIDGET-001,Blue Widget
                              */
                             searchable_identifiers: string;
@@ -32156,7 +31740,7 @@ export interface operations {
                                  * @example 01a17a89-ec3e-8071-a5bb-d8dd450316df
                                  */
                                 shipment_line_uuid: string;
-                                /** @description The inventory item an order item is for, with its identifiers and images. Soft-deleted items are still included. Timestamps are ISO 8601 with microseconds. */
+                                /** @description The inventory item associated with an order line, including its identifiers and images. */
                                 item: {
                                     /**
                                      * @description The integer ID of the inventory item
@@ -32268,11 +31852,10 @@ export interface operations {
                                          */
                                         identifier: string;
                                         /**
-                                         * @description The type of identifier
+                                         * @description The kind of product identifier, such as ASIN, EAN, UPC, FNSKU, GTIN, ISBN or CUSTOM. Other values are possible.
                                          * @example ASIN
-                                         * @enum {string}
                                          */
-                                        identifier_type: "ASIN" | "EAN" | "UPC" | "FNSKU" | "GTIN" | "CUSTOM";
+                                        identifier_type: string;
                                         /**
                                          * Format: uuid
                                          * @description The UUID of the item the identifier belongs to
@@ -32421,7 +32004,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description The ID of one of the merchant's channels to import the orders into. A numeric string is accepted. A channel that does not exist, was deleted or belongs to another merchant returns a 404, and a non-numeric string or a decimal fails the request with a 500, even for callers without permission. Null, an empty string or leaving it out is rejected with a 422.
+                     * @description The ID of the merchant's channel to import the orders into.
                      * @example 12
                      */
                     channel_id: number | string;
@@ -32461,7 +32044,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description The body failed validation */
+            /** @description The body failed validation, or no warehouse can fulfil the merchant's orders */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -32474,7 +32057,7 @@ export interface operations {
                          */
                         message: string;
                         /**
-                         * @description Each invalid field, keyed by its dotted path (for example `orders.0.items.1.title`), with its validation messages
+                         * @description Validation errors keyed by dotted field path (such as `orders.0.items.1.title`), or by order path when no fulfillment warehouse is available.
                          * @example {
                          *       "orders.0.order_id": [
                          *         "This order already exists."
@@ -32507,7 +32090,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description An order with its channel, items, customer, shipping address, packages, attachments and tracking numbers. Unlike the list row, it has no `tags` or `searchable_identifiers`. Timestamps are ISO 8601 with microseconds unless a field says otherwise. */
+                        /** @description Full order details including its sales channel, line items, customer, shipping address, packages, attachments, and tracking numbers. */
                         order: {
                             /**
                              * @description The integer ID of the order
@@ -32640,7 +32223,7 @@ export interface operations {
                             warehouse_uuid: string;
                             /** @description The tracking numbers recorded against the order, in no guaranteed order. Empty when it has none. */
                             tracking_numbers: components["schemas"]["OrderTrackingNumber"][];
-                            /** @description The order's sales channel as stored, not the channel API resource. Every channel type has this shape. Timestamps are ISO 8601 with microseconds. */
+                            /** @description The sales channel through which the order was placed. */
                             channel: {
                                 /**
                                  * @description The integer ID of the channel
@@ -32833,7 +32416,7 @@ export interface operations {
                                  * @example 01a17a89-ec3e-8071-a5bb-d8dd450316df
                                  */
                                 shipment_line_uuid: string;
-                                /** @description The inventory item an order item is for, with its identifiers and images and its appended `searchableIdentifiers`. Soft-deleted items are still included. Timestamps are ISO 8601 with microseconds. */
+                                /** @description The inventory item associated with an order line, including its identifiers, images, and searchable identifier summary. */
                                 item: {
                                     /**
                                      * @description The integer ID of the inventory item
@@ -32950,11 +32533,10 @@ export interface operations {
                                          */
                                         identifier: string;
                                         /**
-                                         * @description The type of identifier
+                                         * @description The kind of product identifier, such as ASIN, EAN, UPC, FNSKU, GTIN, ISBN or CUSTOM. Other values are possible.
                                          * @example ASIN
-                                         * @enum {string}
                                          */
-                                        identifier_type: "ASIN" | "EAN" | "UPC" | "FNSKU" | "GTIN" | "CUSTOM";
+                                        identifier_type: string;
                                         /**
                                          * Format: uuid
                                          * @description The UUID of the item the identifier belongs to
@@ -33116,7 +32698,7 @@ export interface operations {
                                  */
                                 lpn: string | null;
                                 /**
-                                 * @description The package's identifier, which tracking numbers and fulfillments reference as `package_identifier`. Computed from the package ID with a `pkg_` prefix on every response, so it is present even when the stored `hash` column is null.
+                                 * @description The unique package identifier with a `pkg_` prefix, referenced by tracking numbers and fulfillments.
                                  * @example pkg_oBAy2qEbWYPpO98
                                  */
                                 hash: string;
@@ -33410,7 +32992,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description The carrier of the tracking number. When sent, `tracking_number` is required. It cannot be `null`: omit it to ship without tracking. Send it whenever `tracking_number` is sent, because a tracking number without a carrier currently fails with a 500. `other` is rejected for Amazon orders.
+                     * @description The shipping carrier for the tracking number. Required whenever a tracking number is provided; `other` is not allowed for Amazon orders.
                      * @example usps
                      * @enum {string}
                      */
@@ -33439,7 +33021,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description A tracking provider could not be reached after the tracking number was stored: while registering it, for the UK and German carriers, or while fetching a UPS access token, for `ups`. The package and the tracking number have already been stored, but the order status has not changed. */
+            /** @description The tracking provider could not be reached after the package and tracking number were saved, leaving the order status unchanged. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -33467,7 +33049,7 @@ export interface operations {
                 };
             };
             404: components["schemas"]["NotFound"];
-            /** @description The body failed validation, or the order cannot be marked as shipped. `message` is the first error, followed by a count of any others. */
+            /** @description The request is invalid or the order cannot be marked as shipped in its current state. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -33500,6 +33082,12 @@ export interface operations {
                              */
                             fulfillment_request?: string[];
                         };
+                    } | {
+                        /**
+                         * @example The order's warehouse could not be found.
+                         * @enum {string}
+                         */
+                        message: "The order's warehouse could not be found.";
                     };
                 };
             };
@@ -34134,7 +33722,7 @@ export interface operations {
                             photoUrl: string;
                             /** @description Onboarding progress keyed by camelCased step name, empty when none is stored */
                             onboarding: {
-                                [key: string]: (number | ("complete" | "cancelled") | string) | (number | ("complete" | "cancelled"));
+                                [key: string]: number | ("complete" | "cancelled");
                             };
                         };
                     };
@@ -35140,7 +34728,7 @@ export interface operations {
                         expiry_date?: string | null;
                     }[];
                     /**
-                     * @description Omit it to generate the labels without printing them; they stay available to download. Send a station ID to print on that station, with the job delivered to the browser named by a valid X-Browser-Client-Id or, without one, announced to the requesting user's browsers and to the station, where any browser that has the station selected, for any user with a role on the station's service provider, can receive and print the job. Send null with a valid X-Browser-Client-Id to deliver the PDF only to that browser without a print job; null without a valid header is rejected with 422.
+                     * @description Print station to send the generated labels to. Omit to skip printing, or pass `null` with a valid `X-Browser-Client-Id` header to deliver the PDF directly to that browser.
                      * @example 42
                      */
                     station_id?: number | null;
@@ -35208,7 +34796,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search language filter. Supported fields: `reference_uuid` (uuid), `status` (`waiting`, `completed` or `cancelled`), `browser_client_uuid` (uuid, or `^"null"` for jobs without a browser) and `station_id` (positive integer, exact match). Combine clauses with `AND`. Examples: `reference_uuid:"01950d63-b2f7-7000-9f3e-4c2a1b0e8d5f"`, `status:"waiting" AND browser_client_uuid:"9b2f6c1e-4d7a-4f3b-8e21-5c0a9d6b7e43"`, `status:"waiting" AND station_id:"1366" AND browser_client_uuid^"null"`
+                 * @description Filter print jobs by reference UUID, status (waiting, completed, or cancelled), browser client UUID, or station ID. Combine multiple conditions with AND.
                  * @example reference_uuid:"01950d63-b2f7-7000-9f3e-4c2a1b0e8d5f"
                  */
                 q?: string;
@@ -35316,7 +34904,7 @@ export interface operations {
                                 event: "print_job_attempted" | "print_job_cancelled" | "print_job_completed" | "print_job_failed";
                                 /** Format: date-time */
                                 occurred_at: string;
-                                /** @description What the event recorded. A `print_job_failed` event carries `failure_reason`; a `print_job_cancelled` event carries `cancellation_reason`. `print_job_attempted` and `print_job_completed` events record nothing, and their `data` is an empty array (`[]`), not an empty object. */
+                                /** @description Details recorded for the print job event, such as a failure or cancellation reason. Attempt and completion events contain an empty list. */
                                 data: {
                                     /**
                                      * @description Why the print attempt failed: the reason given when the failure was recorded. Present on `print_job_failed` events.
@@ -35324,7 +34912,7 @@ export interface operations {
                                      */
                                     failure_reason?: string;
                                     /**
-                                     * @description Why the print job was cancelled. Present on `print_job_cancelled` events: the reason given when the job was cancelled, `Print job cancelled by <user name>` when none was given, or `Failed after <n> attempts.` when a recorded failure reached the job's attempt limit.
+                                     * @description Reason the print job was cancelled, either supplied by the user, defaulted to the user who cancelled it, or set automatically after repeated failures.
                                      * @example Wrong label printed
                                      */
                                     cancellation_reason?: string;
@@ -36003,7 +35591,7 @@ export interface operations {
                      */
                     url: string;
                     /**
-                     * @description Map of supported webhook event names to booleans. Set an event to true to subscribe; false disables it. Unknown events are rejected. Available names are listed in the webhook event documentation.
+                     * @description Map of supported webhook event names to booleans indicating whether to subscribe (true) or disable (false) each event.
                      * @example {
                      *       "inbound_shipment.created": true,
                      *       "inbound_shipment.tracking_updated": true
