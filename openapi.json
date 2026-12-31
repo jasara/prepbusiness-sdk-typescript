@@ -34632,7 +34632,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "Search by title, SKU, identifier, tag or condition. Use at least 3 characters excluding slashes and backslashes, or the search filter is ignored.",
+              "description": "A search query to filter items by title, SKU, identifier, tag, or condition",
               "example": "widget"
             }
           },
