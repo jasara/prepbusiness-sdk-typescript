@@ -47,4 +47,6 @@ Non-success responses throw `PrepBusinessError`. Inspect `status`, `response` an
 
 ## Development
 
+After a successful documentation deployment, the [refresh workflow](.github/workflows/refresh.yml) downloads [the public OpenAPI bundle](https://docs.prepbusiness.com/openapi.json) and checks its SHA-256 against the deployed file. It regenerates `src/schema.ts`, runs the SDK tests and updates the `automation/refresh-api` review branch when the types change. The workflow also runs weekly and on demand. Publishing to npm still requires a reviewed release.
+
 Run `npm ci` and `npm test`. The generated schema is committed, so normal builds do not need network access after installation. Use `npm run generate` to refresh it from the public documentation or `npm run generate -- /path/to/openapi-bundled.json` to test a local bundle. Review the schema diff and test before releasing a new version. Run `npm pack` to exercise the package before publication.

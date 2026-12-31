@@ -1,16 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import openapiTS, { astToString } from 'openapi-typescript';
+import { downloadPublicSpec } from './public-spec.mjs';
 
 const source = process.argv[2];
 const document = source
     ? await readFile(source, 'utf8')
-    : await download();
-
-async function download() {
-    const response = await fetch('https://docs.prepbusiness.com/openapi.json');
-    if (!response.ok) throw new Error(`OpenAPI download failed (${response.status})`);
-    return response.text();
-}
+    : await downloadPublicSpec(process.env.OPENAPI_SHA256);
 
 const specification = JSON.parse(document);
 if (!specification.paths?.['/inventory']?.get) throw new Error('Missing inventory API');
